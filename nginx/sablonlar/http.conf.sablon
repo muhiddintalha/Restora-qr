@@ -1,0 +1,6 @@
+# Yalnızca HTTP (yerel kurulum ya da sertifika alınmadan önce)
+server {
+    listen 80 default_server;
+    server_name _;
+    include /etc/nginx/site-ortak.conf;
+}

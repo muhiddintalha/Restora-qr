@@ -1,0 +1,17 @@
+# Doğrudan bağımlılıklar. Sabitlenmiş sürümler requirements.txt içindedir.
+fastapi
+uvicorn
+uvicorn-worker
+gunicorn
+pydantic
+pydantic-settings
+sqlalchemy
+alembic
+psycopg[binary]
+redis
+rq
+pyjwt
+bcrypt
+python-multipart
+qrcode
+tzdata

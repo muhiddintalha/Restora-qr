@@ -1,0 +1,11 @@
+# .git bilerek dışarıda bırakılmadı: imaj sürümü (commit SHA) temiz bir
+# klonda bile .git klasöründen okunur. Son imaja .git kopyalanmaz.
+.env
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.ruff_cache
+**/.hypothesis
+yedekler
+*.dump

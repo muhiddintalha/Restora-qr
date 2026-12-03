@@ -1,0 +1,113 @@
+# main dalına her birleştirmede:
+#  1. web ve nginx imajları commit SHA etiketiyle derlenip GHCR'ye gönderilir.
+#  2. Sunucunun .env dosyası GitHub Secrets'tan üretilir (sırlar depoda tutulmaz).
+#  3. Sunucuda dagit.sh çalışır; /saglik yeni SHA'yı gösterince iş başarılı olur.
+# Sunucu tanımlanmadıysa (ALAN_ADI değişkeni yoksa) yalnızca imajlar gönderilir.
+name: Dağıtım
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: dagitim
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  imaj:
+    name: İmajları derle ve GHCR'ye gönder
+    runs-on: ubuntu-latest
+    outputs:
+      onek: ${{ steps.ad.outputs.onek }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: ad
+        run: echo "onek=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: web imajı (web ve worker bunu kullanır)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: backend/Dockerfile
+          push: true
+          build-args: GIT_SHA=${{ github.sha }}
+          tags: |
+            ${{ steps.ad.outputs.onek }}-web:${{ github.sha }}
+            ${{ steps.ad.outputs.onek }}-web:latest
+      - name: nginx imajı (arayüz dahil)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: nginx/Dockerfile
+          push: true
+          tags: |
+            ${{ steps.ad.outputs.onek }}-nginx:${{ github.sha }}
+            ${{ steps.ad.outputs.onek }}-nginx:latest
+
+  sunucu:
+    name: Sunucuya dağıt
+    needs: imaj
+    if: ${{ vars.ALAN_ADI != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sunucu .env dosyasını üret (GitHub Secrets'tan)
+        env:
+          ALAN_ADI: ${{ vars.ALAN_ADI }}
+          DEMO_MODU: ${{ vars.DEMO_MODU || 'false' }}
+          IMAJ_ONEKI: ${{ needs.imaj.outputs.onek }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          JWT_GIZLI_ANAHTAR: ${{ secrets.JWT_GIZLI_ANAHTAR }}
+          QR_GIZLI_ANAHTAR: ${{ secrets.QR_GIZLI_ANAHTAR }}
+          SEED_PAROLA: ${{ secrets.SEED_PAROLA }}
+        run: |
+          for degisken in POSTGRES_PASSWORD JWT_GIZLI_ANAHTAR QR_GIZLI_ANAHTAR SEED_PAROLA; do
+            [ -n "${!degisken}" ] || { echo "::error::$degisken secret'ı tanımlı değil"; exit 1; }
+          done
+          cp .env.example .env.sunucu
+          ayarla() { grep -v "^$1=" .env.sunucu > .env.gecici; echo "$1=$2" >> .env.gecici; mv .env.gecici .env.sunucu; }
+          ayarla GENEL_ADRES "https://$ALAN_ADI"
+          ayarla TLS_ALAN_ADI "$ALAN_ADI"
+          ayarla DEMO_MODU "$DEMO_MODU"
+          ayarla IMAJ_ONEKI "$IMAJ_ONEKI"
+          ayarla IMAJ_ETIKETI "$GITHUB_SHA"
+          ayarla GIT_SHA "$GITHUB_SHA"
+          ayarla POSTGRES_PASSWORD "$POSTGRES_PASSWORD"
+          ayarla JWT_GIZLI_ANAHTAR "$JWT_GIZLI_ANAHTAR"
+          ayarla QR_GIZLI_ANAHTAR "$QR_GIZLI_ANAHTAR"
+          ayarla SEED_PAROLA "$SEED_PAROLA"
+
+      - name: SSH anahtarını hazırla
+        env:
+          ANAHTAR: ${{ secrets.SUNUCU_SSH_ANAHTARI }}
+          SUNUCU: ${{ secrets.SUNUCU_ADRESI }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$ANAHTAR" > ~/.ssh/id_dagitim
+          chmod 600 ~/.ssh/id_dagitim
+          ssh-keyscan -H "$SUNUCU" >> ~/.ssh/known_hosts
+
+      - name: Dosyaları gönder ve dağıt
+        env:
+          HEDEF: ${{ secrets.SUNUCU_KULLANICI }}@${{ secrets.SUNUCU_ADRESI }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          SSH="ssh -i $HOME/.ssh/id_dagitim"
+          $SSH "$HEDEF" "mkdir -p ~/restoran-qr"
+          scp -i ~/.ssh/id_dagitim compose.yaml compose.prod.yaml dagit.sh rollback.sh yedekle.sh geri_yukle.sh "$HEDEF:~/restoran-qr/"
+          scp -i ~/.ssh/id_dagitim .env.sunucu "$HEDEF:~/restoran-qr/.env"
+          printf '%s' "$GHCR_TOKEN" | $SSH "$HEDEF" "docker login ghcr.io -u '${{ github.actor }}' --password-stdin"
+          $SSH "$HEDEF" "cd ~/restoran-qr && chmod 600 .env && chmod +x *.sh && ./dagit.sh $GITHUB_SHA"
+
+      - name: Dışarıdan sağlık kontrolü
+        run: curl -fsS "https://${{ vars.ALAN_ADI }}/saglik" || curl -fsS "http://${{ vars.ALAN_ADI }}/saglik"

@@ -1,0 +1,7 @@
+# Test ve geliştirme araçları (imaja girmez)
+-r requirements.txt
+pytest
+pytest-cov
+hypothesis
+httpx
+ruff

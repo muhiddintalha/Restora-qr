@@ -1,0 +1,105 @@
+# Restoran QR sipariş sistemi
+# Beş servis: nginx (ters vekil + arayüz), web (Gunicorn + FastAPI),
+# worker (RQ arka plan işleri), postgres, redis.
+# Dışarıya yalnızca nginx açılır; diğer servisler iç ağda kalır.
+name: restoran-qr
+
+x-uygulama: &uygulama
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+    args:
+      GIT_SHA: ${GIT_SHA:-}
+  image: ${IMAJ_ONEKI:-restoran-qr}-web:${IMAJ_ETIKETI:-yerel}
+  env_file: .env
+  restart: unless-stopped
+
+services:
+  nginx:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+    image: ${IMAJ_ONEKI:-restoran-qr}-nginx:${IMAJ_ETIKETI:-yerel}
+    ports:
+      - "${HTTP_PORTU:-80}:80"
+    environment:
+      TLS_ALAN_ADI: ${TLS_ALAN_ADI:-}
+    volumes:
+      - yuklemeler:/srv/yuklemeler:ro
+    depends_on:
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/nginx-saglik"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+  web:
+    <<: *uygulama
+    command: ["web"]
+    expose:
+      - "8000"
+    volumes:
+      - yuklemeler:/srv/yuklemeler
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.saglik_kontrol", "web"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  worker:
+    <<: *uygulama
+    command: ["worker"]
+    depends_on:
+      web:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.saglik_kontrol", "worker"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-restoran}
+      POSTGRES_USER: ${POSTGRES_USER:-restoran}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD .env içinde tanımlı olmalı}
+    volumes:
+      - pgveri:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    # AOF açık: worker kapalıyken kuyruğa giren işler Redis yeniden başlasa da kaybolmaz
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    volumes:
+      - redisveri:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pgveri:
+  redisveri:
+  yuklemeler:

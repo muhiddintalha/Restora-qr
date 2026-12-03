@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1e1c18" />
+    <title>Personel paneli · Kekik Lokanta</title>
+    <link rel="icon" href="/ortak/logo.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=JetBrains+Mono:wght@500;700&family=Manrope:wght@400..800&display=swap"
+    />
+    <link rel="stylesheet" href="/ortak/temel.css" />
+    <link rel="stylesheet" href="/panel/panel.css" />
+    <script type="module" src="/panel/panel.js"></script>
+  </head>
+  <body class="panel">
+    <div id="giris" class="panel-giris" hidden></div>
+
+    <div id="uygulama" class="panel-kabuk" hidden>
+      <aside class="yan-menu">
+        <a class="yan-marka" href="#/masalar">
+          <img src="/ortak/logo.svg" alt="" width="40" height="40" />
+          <span><strong id="restoran-adi">Kekik Lokanta</strong><small>Personel paneli</small></span>
+        </a>
+        <nav id="gezinme" aria-label="Ana menü"></nav>
+        <div class="yan-alt">
+          <div id="kullanici-cipi" class="kullanici-cipi"></div>
+          <button id="cikis" class="btn btn-kucuk yan-btn" type="button">Çıkış yap</button>
+        </div>
+      </aside>
+
+      <div class="ana">
+        <header class="panel-ust">
+          <div>
+            <span id="sayfa-ust-basligi" class="ust-baslik"></span>
+            <h1 id="sayfa-basligi">Masalar</h1>
+          </div>
+          <div class="panel-ust-sag">
+            <span id="baglanti" class="canli" data-durum="baglaniyor">Bağlanıyor…</span>
+            <time id="saat" class="mono"></time>
+          </div>
+        </header>
+        <main id="gorunum" class="gorunum" tabindex="-1"></main>
+      </div>
+    </div>
+  </body>
+</html>

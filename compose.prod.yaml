@@ -1,0 +1,16 @@
+# Sunucu (üretim) için ek ayarlar. compose.yaml ile birlikte kullanılır:
+#   docker compose -f compose.yaml -f compose.prod.yaml up -d --no-build
+# Sunucuda imaj derlenmez: CI'nin GHCR'ye gönderdiği, commit SHA etiketli imajlar
+# çekilir (.env: IMAJ_ONEKI=ghcr.io/<kullanici>/<depo>, IMAJ_ETIKETI=<sha>).
+# Servis sayısı değişmez (beş servis); yalnızca nginx'e HTTPS eklenir.
+
+services:
+  nginx:
+    ports:
+      - "443:443"
+    environment:
+      TLS_ALAN_ADI: ${TLS_ALAN_ADI:?TLS_ALAN_ADI .env içinde tanımlı olmalı}
+    volumes:
+      # Let's Encrypt sertifikaları ve doğrulama klasörü sunucudan okunur
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - /var/www/certbot:/var/www/certbot:ro

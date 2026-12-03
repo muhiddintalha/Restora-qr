@@ -1,0 +1,30 @@
+# Ortam ve sırlar (yalnızca .env.example depoda tutulur)
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+htmlcov/
+
+# Yedekler ve sunucu kayıtları
+yedekler/
+*.dump
+surumler.log
+.env.sunucu
+
+# Yalnızca bu bilgisayara ait önizleme ayarı
+.claude/launch.json
+
+# Editör / işletim sistemi
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

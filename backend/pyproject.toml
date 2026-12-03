@@ -1,0 +1,30 @@
+[project]
+name = "restoran-qr"
+version = "1.0.0"
+description = "Restoran QR sipariş ve canlı mutfak ekranı"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+markers = [
+    "kabul: çalışan sisteme karşı uçtan uca kabul testleri (KABUL_ADRESI gerekir)",
+]
+
+[tool.coverage.run]
+source = ["app"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+# B008: FastAPI'de Depends(...)/Query(...) varsayılan argüman olarak kullanılır (standart kalıp)
+# UP046: Pydantic genel modellerinde Generic[T] sözdizimi bilerek korunuyor
+ignore = ["B008", "UP046"]
+
+[tool.ruff.lint.per-file-ignores]
+# Kabul testlerinde istek gövdeleri okunurluk için tek satırda tutulur
+"tests/**" = ["E501"]

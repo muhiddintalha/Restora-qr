@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f1e7" />
+    <title>Kekik Lokanta · QR sipariş sistemi</title>
+    <link rel="icon" href="/ortak/logo.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=JetBrains+Mono:wght@500;700&family=Manrope:wght@400..800&display=swap"
+    />
+    <link rel="stylesheet" href="/ortak/temel.css" />
+    <style>
+      .giris-sayfasi {
+        display: grid;
+        align-content: center;
+        gap: 40px;
+        min-height: 100dvh;
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 48px 24px;
+      }
+      .giris-sayfasi header {
+        display: grid;
+        gap: 14px;
+        max-width: 640px;
+      }
+      .giris-sayfasi h1 {
+        font-size: var(--boy-3xl);
+      }
+      .ekranlar {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 18px;
+      }
+      .ekran {
+        display: grid;
+        align-content: start;
+        gap: 10px;
+        padding: 26px;
+        color: inherit;
+        text-decoration: none;
+        transition: transform var(--normal) var(--egri), box-shadow var(--normal);
+      }
+      .ekran:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--golge-2);
+      }
+      .ekran .ikon {
+        width: 34px;
+        height: 34px;
+        color: var(--kekik);
+      }
+      .ekran h2 {
+        font-size: var(--boy-xl);
+      }
+      .ekran p {
+        color: var(--murekkep-2);
+        font-size: var(--boy-sm);
+      }
+      .alt-baglantilar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="giris-sayfasi">
+      <header>
+        <img src="/ortak/logo.svg" alt="" width="64" height="64" />
+        <span class="ust-baslik">Kekik Lokanta · QR sipariş sistemi</span>
+        <h1>Masadan mutfağa, gecikmeden.</h1>
+        <p class="soluk">
+          Müşteri masadaki QR kodla sipariş verir, mutfak siparişi saniyesinde ekranda görür, hesap
+          kişi başı ya da kalem bazında bölünerek ödenir.
+        </p>
+      </header>
+      <div class="ekranlar">
+        <a class="kart ekran" href="/panel/">
+          <svg class="ikon" aria-hidden="true"><use href="/ortak/ikonlar.svg#i-masalar" /></svg>
+          <h2>Personel paneli</h2>
+          <p>Garson ve yönetici: masa planı, QR, servis, tahsilat, raporlar ve Kural Laboratuvarı.</p>
+        </a>
+        <a class="kart ekran" href="/mutfak/">
+          <svg class="ikon" aria-hidden="true"><use href="/ortak/ikonlar.svg#i-sef" /></svg>
+          <h2>Mutfak ekranı</h2>
+          <p>Yeni siparişler sayfa yenilenmeden düşer; kalemler tek dokunuşla ilerler.</p>
+        </a>
+        <a class="kart ekran" href="/panel/#/masalar">
+          <svg class="ikon" aria-hidden="true"><use href="/ortak/ikonlar.svg#i-qr" /></svg>
+          <h2>Müşteri menüsü</h2>
+          <p>Masadaki QR kodu okutun; kod, personel panelinde her masanın ayrıntısında görünür.</p>
+        </a>
+      </div>
+      <nav class="alt-baglantilar" aria-label="Geliştirici bağlantıları">
+        <a class="btn btn-kucuk" href="/api/docs">API belgesi</a>
+        <a class="btn btn-kucuk" href="/saglik">/saglik</a>
+      </nav>
+    </main>
+  </body>
+</html>
