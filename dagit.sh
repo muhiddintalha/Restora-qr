@@ -18,18 +18,20 @@ ortami_guncelle() { # .env içindeki bir değişkeni değiştirir ya da ekler
 
 ortami_guncelle IMAJ_ETIKETI "$ETIKET"
 echo "[dagit] $ETIKET etiketli imajlar çekiliyor..."
-"${COMPOSE[@]}" pull web worker nginx
+# Çekme hatası (ör. süresi dolmuş GHCR girişiyle elle rollback) yerelde duran imajla devam etmeyi
+# engellemez; imaj yerelde de yoksa aşağıdaki `up --no-build` zaten hata verir.
+"${COMPOSE[@]}" pull --ignore-pull-failures web worker nginx
 "${COMPOSE[@]}" up -d --no-build --remove-orphans
 echo "$(date -Iseconds) $ETIKET" >> surumler.log
 
-# TLS açıksa sağlık kontrolü HTTPS üzerinden yapılır (yerel adres için sertifika doğrulanmaz)
-ADRES="http://localhost"
-if grep -q '^TLS_ALAN_ADI=.' .env; then ADRES="https://localhost"; fi
+# Sertifika varsa nginx HTTPS sunar; ilk dağıtımda sertifika henüz yoksa yalnızca HTTP.
+# Önce HTTPS denenir, olmazsa HTTP (yerel adres için sertifika doğrulanmaz).
+saglik() { curl -fsSk https://localhost/saglik 2>/dev/null || curl -fsS http://localhost/saglik 2>/dev/null; }
 
 echo "[dagit] /saglik yeni sürümü gösterene kadar bekleniyor..."
 SURUM=""
 for _ in $(seq 1 60); do
-  SURUM=$(curl -fsSk "$ADRES/saglik" 2>/dev/null | sed -n 's/.*"surum":"\([^"]*\)".*/\1/p' || true)
+  SURUM=$(saglik | sed -n 's/.*"surum":"\([^"]*\)".*/\1/p' || true)
   if [ "$SURUM" = "$ETIKET" ]; then
     echo "[dagit] Tamam: /saglik surum=$SURUM"
     exit 0

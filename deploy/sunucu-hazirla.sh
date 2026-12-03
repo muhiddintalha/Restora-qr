@@ -5,8 +5,11 @@ set -euo pipefail
 
 KULLANICI="${1:-${SUDO_USER:-ubuntu}}"
 
-apt-get update
-apt-get install -y ca-certificates curl ufw certbot
+# Yeni açılan VM'de cloud-init ve otomatik güncellemeler apt kilidini tutabilir: önce bekle
+cloud-init status --wait > /dev/null 2>&1 || true
+APT=(apt-get -o DPkg::Lock::Timeout=300)
+"${APT[@]}" update
+"${APT[@]}" install -y ca-certificates curl ufw certbot
 
 if ! command -v docker > /dev/null; then
   curl -fsSL https://get.docker.com | sh # Docker'ın resmi kurulum betiği
