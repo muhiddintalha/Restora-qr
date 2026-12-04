@@ -30,7 +30,8 @@ Sunucu hazır. Sıradaki adımlar (README > "Sunucuya dağıtım"):
  1. GitHub'da Secrets ve Variables tanımlayın, main'e bir değişiklik gönderin.
     İlk dağıtımda nginx sertifika olmadığı için yalnızca HTTP ile açılır.
  2. Sertifikayı alın:
-      sudo certbot certonly --webroot -w /var/www/certbot -d <alan-adı> -m <e-posta>
+      sudo certbot certonly --webroot -w /var/www/certbot -d <alan-adı> --agree-tos -m <e-posta> \
+        --deploy-hook "docker restart restoran-qr-nginx-1"
  3. nginx'i yeniden başlatın; HTTPS kendiliğinden etkinleşir:
       cd ~/restoran-qr && docker compose -f compose.yaml -f compose.prod.yaml restart nginx
 SON

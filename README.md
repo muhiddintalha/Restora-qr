@@ -197,7 +197,8 @@ testlerini, temiz kurulumu (`cp .env.example .env && docker compose up`) ve kabu
 **Bir kez yapılacaklar:**
 
 1. Ubuntu sunucuda: `sudo bash deploy/sunucu-hazirla.sh <kullanıcı>` (Docker, güvenlik duvarı:
-   yalnızca 22/80/443, certbot). DuckDNS alan adını sunucunun IP adresine yönlendirin.
+   yalnızca 22/80/443, certbot). Alan adı sunucunun IP adresine yönlenmeli; Azure'da genel IP'nin
+   DNS etiketi yeterlidir (aşağıdaki "Canlı sunucu" bölümü).
 2. GitHub → Settings → Secrets and variables → Actions:
 
    | Tür | Ad | Değer |
@@ -207,16 +208,19 @@ testlerini, temiz kurulumu (`cp .env.example .env && docker compose up`) ve kabu
    | Secret | `SUNUCU_SSH_ANAHTARI` | Bu kullanıcıya erişen özel SSH anahtarı |
    | Secret | `POSTGRES_PASSWORD`, `JWT_GIZLI_ANAHTAR`, `QR_GIZLI_ANAHTAR` | Rastgele değerler (`openssl rand -hex 32`) |
    | Secret | `SEED_PAROLA` | Demo hesaplarının sunucudaki parolası |
-   | Variable | `ALAN_ADI` | ör. `kekik.duckdns.org` |
+   | Variable | `ALAN_ADI` | ör. `kekiklokanta.swedencentral.cloudapp.azure.com` |
    | Variable | `DEMO_MODU` | Sunumda Kural Laboratuvarı için `true` |
 
-3. `main`'e bir değişiklik gönderin. İlk dağıtım sertifika olmadığı için HTTP ile açılır. Sonra:
+3. `main`'e bir değişiklik gönderin. İlk dağıtım sertifika olmadığı için yalnızca HTTP ile açılır
+   (`dagit.sh` sağlık kontrolünü HTTPS olmazsa HTTP ile yapar). Sonra sertifikayı alın:
    ```bash
-   sudo certbot certonly --webroot -w /var/www/certbot -d <alan-adı> -m <e-posta>
+   sudo certbot certonly --webroot -w /var/www/certbot -d <alan-adı> --agree-tos -m <e-posta> \
+     --deploy-hook "docker restart restoran-qr-nginx-1"
    cd ~/restoran-qr && docker compose -f compose.yaml -f compose.prod.yaml restart nginx
    ```
-   nginx sertifikayı bulunca HTTPS'e geçer, HTTP isteklerini HTTPS'e yönlendirir. 8000 portu
-   dışarıya kapalıdır; yalnızca nginx yayın yapar.
+   nginx sertifikayı bulunca HTTPS'e geçer, HTTP isteklerini HTTPS'e yönlendirir. certbot'un
+   zamanlayıcısı sertifikayı kendiliğinden yeniler, `--deploy-hook` ardından nginx'i yeniden başlatır.
+   8000 portu dışarıya kapalıdır; yalnızca nginx yayın yapar.
 
 **Önceki sürüme dönüş (sunucuda):**
 
@@ -224,6 +228,28 @@ testlerini, temiz kurulumu (`cp .env.example .env && docker compose up`) ve kabu
 cd ~/restoran-qr
 ./rollback.sh                 # son dağıtılan sürümleri listeler
 ./rollback.sh <önceki-sha>    # o sürüme döner; /saglik eski SHA'yı gösterince biter
+```
+
+`dagit.sh` imajı çekemezse (ör. GHCR girişi yoksa) sunucuda duran imajla devam eder; imaj
+sunucuda da yoksa hata verip durur.
+
+### Canlı sunucu (Azure for Students)
+
+| | |
+|---|---|
+| Adres | https://kekiklokanta.swedencentral.cloudapp.azure.com |
+| Sanal makine | `restoran-sunucu` · Standard_B2ls_v2 (2 vCPU, 4 GB) · Ubuntu 24.04 · swedencentral |
+| Kaynak grubu | `restoran-qr` |
+| Ağ | Statik genel IP, DNS etiketi `kekiklokanta`; ağ güvenlik grubunda yalnızca 22/80/443 açık |
+
+Azure for Students aboneliği yalnızca birkaç bölgeye izin verir (izin listesi
+`az policy assignment list` ile görülür). germanywestcentral'da B2ls_v2 kapasitesi olmadığı için
+swedencentral seçildi. Krediyi korumak için makine kullanılmadığında durdurulur; disk, IP ve alan
+adı korunur, konteynerler açılışta kendiliğinden başlar:
+
+```bash
+az vm deallocate -g restoran-qr -n restoran-sunucu   # durdur (işlem ücreti durur)
+az vm start      -g restoran-qr -n restoran-sunucu   # yeniden başlat
 ```
 
 ## Proje yapısı
