@@ -191,7 +191,8 @@ temiz bir klonda `.git` klasöründen okunur.
 
 `main` dalına her birleştirmede **Dağıtım** iş akışı imajları commit SHA'sıyla etiketleyip
 GHCR'ye gönderir, sunucunun `.env` dosyasını GitHub Secrets'tan üretir, `dagit.sh` ile sunucuyu
-günceller ve `/saglik` yeni SHA'yı gösterene kadar bekler. **CI** iş akışı her push'ta birim
+günceller ve `/saglik` yeni SHA'yı gösterene kadar bekler; yeni sürüm açılmazsa önceki sürüme
+kendiliğinden döner (aşağıda "Otomatik geri dönüş"). **CI** iş akışı her push'ta birim
 testlerini, temiz kurulumu (`cp .env.example .env && docker compose up`) ve kabul testlerini çalıştırır.
 
 **Bir kez yapılacaklar:**
@@ -222,16 +223,28 @@ testlerini, temiz kurulumu (`cp .env.example .env && docker compose up`) ve kabu
    zamanlayıcısı sertifikayı kendiliğinden yeniler, `--deploy-hook` ardından nginx'i yeniden başlatır.
    8000 portu dışarıya kapalıdır; yalnızca nginx yayın yapar.
 
-**Önceki sürüme dönüş (sunucuda):**
+**Otomatik geri dönüş:** CI yeni `.env`'i çalışanın üstüne yazmaz, `.env.yeni` olarak gönderir.
+Geri dönüş hedefi `.env.saglam`'dır: sağlıklı açıldığı doğrulanmış son ortam. `dagit.sh` başlarken
+site `.env`'deki sürümle sağlıklı yanıt veriyorsa o `.env`'i `.env.saglam` olarak saklar; yarıda
+kalmış ya da başarısız bir dağıtımın bıraktığı `.env` hiç doğrulanmadığı için hedef olamaz. Yeni
+sürüm 3 dakika içinde `/saglik`'ta görünmezse, örneğin yanlış girilmiş bir secret yüzünden web
+veritabanına bağlanamazsa, `.env.saglam`'a ve onun sürümüne kendiliğinden döner. Site açık kalır, iş
+akışı ise başarısız görünür (çıkış kodu 2) ve `surumler.log`'a geri dönüş satırı düşer. Doğrulanmış
+bir önceki sürüm yoksa (ör. ilk dağıtım) dönülmez, çıkış kodu 1 olur. Bu davranış
+`backend/tests/birim/test_dagit_betigi.py` ile test edilir; testte docker ve curl taklit edilir.
+
+**Elle önceki sürüme dönüş (sunucuda):**
 
 ```bash
 cd ~/restoran-qr
-./rollback.sh                 # son dağıtılan sürümleri listeler
+./rollback.sh                 # yayına girmiş son sürümleri listeler
 ./rollback.sh <önceki-sha>    # o sürüme döner; /saglik eski SHA'yı gösterince biter
 ```
 
-`dagit.sh` imajı çekemezse (ör. GHCR girişi yoksa) sunucuda duran imajla devam eder; imaj
-sunucuda da yoksa hata verip durur.
+Hedef sürüm açılmazsa yukarıdaki gibi sağlıklı son sürüme geri dönülür. `surumler.log` yalnızca
+gerçekten yayına giren sürümleri ve geri dönüşleri tutar. `dagit.sh` imajı çekemezse (ör. GHCR
+girişi yoksa) sunucuda duran imajla devam eder; imaj sunucuda da yoksa yeni sürüm açılamaz ve
+önceki sürüme dönülür.
 
 ### Canlı sunucu (Azure for Students)
 
@@ -258,7 +271,7 @@ az vm start      -g restoran-qr -n restoran-sunucu   # yeniden başlat
 compose.yaml, compose.prod.yaml   beş servis; sunucu için HTTPS ve GHCR imajları
 .env.example                      bütün ayarlar (gerçek .env depoya girmez)
 yedekle.sh, geri_yukle.sh         veritabanı yedeği
-dagit.sh, rollback.sh             sunucuda sürüm güncelleme / geri dönüş
+dagit.sh, rollback.sh             sunucuda sürüm güncelleme; otomatik ve elle geri dönüş
 backend/
   app/alan/                       saf iş mantığı: para bölme, durum makinesi, QR imzası, tahmin
   app/api/                        uç noktalar (ince)

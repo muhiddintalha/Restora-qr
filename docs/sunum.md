@@ -38,7 +38,7 @@ C) Bütün akışın önceden çekilmiş ekran kaydı.
 | 9:00–10:30 | Telefonda Hesap → **Eşit böl, 3 kişi** → bir parçayı öde; laptopta **Masayı kapat** → 409 tostu → kalanı tahsil et → kapat | Kuruş hesapları tam sayıyla; kuruş farkı son kişiye. Ödenmemiş masa kapanmaz. |
 | 10:30–12:30 | Yönetici › **Kural Laboratuvarı › Tümünü sırayla çalıştır** | 17 senaryo canlı: T1/T2/T3, 401/403/429, 400/413/415/422, önbellek. Biri bozulunca doğru kod döner. |
 | 12:30–13:30 | Raporlar: saatlik grafik, en çok satanlar, `X-Cache` MISS→HIT ve geri sayım; **Gün sonu raporu** | Rapor Redis'te `ONBELLEK_SN` saniye tutulur; gün sonu worker'da üretilir. |
-| 13:30–15:00 | Sistem: başta gönderilen commit'in SHA'sı; varsa terminalden `docker compose stop worker` → gün sonu “kuyrukta” → `start worker` → tamamlanır | Otomatik dağıtım ve `rollback.sh`; worker kapalıyken iş kaybolmaz (AOF açık Redis). |
+| 13:30–15:00 | Sistem: başta gönderilen commit'in SHA'sı; varsa terminalden `docker compose stop worker` → gün sonu “kuyrukta” → `start worker` → tamamlanır | Otomatik dağıtım; açılmayan sürümde önceki sürüme otomatik dönüş ve elle `rollback.sh`; worker kapalıyken iş kaybolmaz (AOF açık Redis). |
 
 İsteğe bağlı: perdedeki QR'ı hocaya okutun; hocanın siparişi de saniyeler içinde tablete düşer ve
 kuyruk uzadıkça tahmin süresi artar.
