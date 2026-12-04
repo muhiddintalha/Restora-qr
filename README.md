@@ -227,11 +227,13 @@ testlerini, temiz kurulumu (`cp .env.example .env && docker compose up`) ve kabu
 Geri dönüş hedefi `.env.saglam`'dır: sağlıklı açıldığı doğrulanmış son ortam. `dagit.sh` başlarken
 site `.env`'deki sürümle sağlıklı yanıt veriyorsa o `.env`'i `.env.saglam` olarak saklar; yarıda
 kalmış ya da başarısız bir dağıtımın bıraktığı `.env` hiç doğrulanmadığı için hedef olamaz. Yeni
-sürüm 3 dakika içinde `/saglik`'ta görünmezse, örneğin yanlış girilmiş bir secret yüzünden web
-veritabanına bağlanamazsa, `.env.saglam`'a ve onun sürümüne kendiliğinden döner. Site açık kalır, iş
-akışı ise başarısız görünür (çıkış kodu 2) ve `surumler.log`'a geri dönüş satırı düşer. Doğrulanmış
-bir önceki sürüm yoksa (ör. ilk dağıtım) dönülmez, çıkış kodu 1 olur. Bu davranış
-`backend/tests/birim/test_dagit_betigi.py` ile test edilir; testte docker ve curl taklit edilir.
+sürüm açılamazsa (`docker compose up` hata verirse ya da `/saglik` 3 dakika içinde yeni SHA'yı
+göstermezse) `.env.saglam`'a ve onun sürümüne kendiliğinden döner; iş akışı yine başarısız görünür
+(çıkış kodu 2) ve `surumler.log`'a geri dönüş satırı düşer. Doğrulanmış bir önceki sürüm yoksa (ör.
+ilk dağıtım) dönülmez, çıkış kodu 1 olur. Canlı sunucuda denendi (2026-12-04): var olmayan imaj
+etiketinde konteynerlere dokunulmadan ve kesintisiz döndü; yanlış veritabanı parolasında web açılmadı,
+site yaklaşık 25 saniye kesildi ve eski ortamla kendiliğinden geri geldi. Davranış
+`backend/tests/birim/test_dagit_betigi.py` ile de test edilir; testte docker ve curl taklit edilir.
 
 **Elle önceki sürüme dönüş (sunucuda):**
 

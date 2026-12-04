@@ -49,6 +49,9 @@ kuyruk uzadıkça tahmin süresi artar.
   hiçbir uç nokta 500 vermez. Rapor önbelleksiz hesaplanır, giriş sınırı bellekteki yedek sayaçla
   sürer, kuyruğa iş eklenemezse açık bir 503 döner. Canlı ekranlar “bağlantı sorunlu” gösterir;
   Redis gelince kendiliğinden bağlanıp listeyi yeniden yükler.
+- **Yeni sürüm bozuk çıkarsa?** `dagit.sh` sağlıklı açıldığı doğrulanmış son ortama ve sürüme
+  kendiliğinden döner, iş akışı kırmızı görünür. Canlıda denendi: yanlış veritabanı parolasıyla
+  site yaklaşık 25 saniye kesilip eski sürümle geri geldi; var olmayan imajda hiç kesilmedi.
 - **Worker kapalıyken sipariş gelirse?** Sipariş kaydedilir; tahmin işi Redis kuyruğunda bekler,
   worker açılınca tamamlanır.
 - **İki garson aynı masayı aynı anda açarsa?** Masa satırı kilitlenir ve veritabanında “masa başına

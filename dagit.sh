@@ -2,7 +2,8 @@
 # Sunucuda çalışır: uygulamayı verilen etiketli (commit SHA) imajlarla günceller.
 # CI, main dalına her birleştirmeden sonra bunu çağırır; rollback.sh de bunu kullanır.
 # Yeni sürüm sağlıklı açılmazsa sağlıklı olduğu doğrulanmış son ortama (.env.saglam) ve sürüme
-# kendiliğinden döner: site açık kalır, dağıtım yine de başarısız sayılır (çıkış kodu 2).
+# kendiliğinden döner: site eski sürümle yeniden açılır (konteynerler yeniden yaratıldıysa kısa bir
+# kesintiden sonra), dağıtım yine de başarısız sayılır (çıkış kodu 2).
 # Kullanım:  ./dagit.sh <etiket> [yeni .env dosyası]
 #   Yeni .env'i CI GitHub Secrets'tan üretir; verilmezse sunucudaki .env kullanılır.
 set -euo pipefail

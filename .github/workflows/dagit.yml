@@ -2,8 +2,8 @@
 #  1. web ve nginx imajları commit SHA etiketiyle derlenip GHCR'ye gönderilir.
 #  2. Sunucunun .env dosyası GitHub Secrets'tan üretilir (sırlar depoda tutulmaz).
 #  3. Sunucuda dagit.sh çalışır; /saglik yeni SHA'yı gösterince iş başarılı olur. Yeni sürüm
-#     açılmazsa dagit.sh sağlıklı olduğu doğrulanmış son .env'e ve sürüme döner (site açık kalır),
-#     iş yine başarısız görünür.
+#     açılmazsa dagit.sh sağlıklı olduğu doğrulanmış son .env'e ve sürüme döner (site eski sürümle
+#     yeniden açılır), iş yine başarısız görünür.
 # Sunucu tanımlanmadıysa (ALAN_ADI değişkeni yoksa) yalnızca imajlar gönderilir.
 name: Dağıtım
 
