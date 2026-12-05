@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import threading
 import time
 
@@ -109,6 +110,22 @@ def test_ayni_parca_iki_kez_odenemez(istemci, tokenlar, acik_masa, urun) -> None
     yol = f"/api/oturumlar/{acik_masa['oturum_id']}/odemeler"
     assert istemci.post(yol, json={"parca_id": parca_id}, headers=garson).status_code == 201
     assert istemci.post(yol, json={"parca_id": parca_id}, headers=garson).status_code == 409
+
+
+def test_ayni_masa_oturumundan_cok_sik_siparis_429_personel_sayilmaz(istemci, tokenlar, acik_masa, urun) -> None:
+    limit = int(os.environ.get("SIPARIS_SIKLIK_LIMITI", "10"))
+    kodlar = [siparis_ver(istemci, acik_masa["kod"], urun["id"]).status_code for _ in range(limit + 1)]
+    assert kodlar == [201] * limit + [429]
+
+    musteri_token = istemci.post("/api/qr/giris", json={"kod": acik_masa["kod"]}).json()["token"]
+    kalemler = {"kalemler": [{"urun_id": urun["id"], "adet": 1}]}
+    asim = istemci.post("/api/siparisler", json=kalemler, headers=yetki(musteri_token))  # aynı sayaç
+    assert asim.status_code == 429
+    assert set(asim.json()) == {"hata"}
+    assert int(asim.headers["Retry-After"]) > 0
+
+    garson = istemci.post("/api/siparisler", json={"masa_id": acik_masa["id"], **kalemler}, headers=yetki(tokenlar["garson"]))
+    assert garson.status_code == 201
 
 
 def _tahmin_bekle(istemci, token: str, siparis_id: int) -> float:

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.api.rota import JsonRota
 from app.ayarlar import ayarlar
 from app.guvenlik import YONETICI
-from app.guvenlik.giris_siniri import giris_sinirlayici
+from app.guvenlik.istek_siniri import giris_sinirlayici
 from app.guvenlik.parola import parola_dogrula, parola_hashle
 from app.guvenlik.token import token_uret
 from app.guvenlik.yetki import Kimlik, istege_bagli_kimlik, kimlik_al
@@ -79,7 +79,7 @@ def kayit(
 def giris(govde: GirisIstegi, db: Session = Depends(vt)) -> TokenYaniti:
     kullanici_adi = govde.kullanici_adi.strip().lower()
     sinirlayici = giris_sinirlayici()
-    bekleme = sinirlayici.deneme_kaydet(kullanici_adi)
+    bekleme = sinirlayici.kaydet(kullanici_adi)
     if bekleme is not None:
         raise cok_fazla_istek(
             f"Bu kullanıcı için çok fazla hatalı giriş denemesi; {bekleme} sn sonra tekrar deneyin",
@@ -90,7 +90,7 @@ def giris(govde: GirisIstegi, db: Session = Depends(vt)) -> TokenYaniti:
     if kullanici is None or not parola_dogru or not kullanici.aktif:
         raise kimlik_gerekli("Kullanıcı adı ya da parola hatalı")
 
-    sinirlayici.basarili_giris(kullanici_adi)
+    sinirlayici.sifirla(kullanici_adi)
     sure_sn = ayarlar().jwt_sure_dk * 60
     token = token_uret(konu=str(kullanici.id), rol=kullanici.rol, tur="personel", sure_sn=sure_sn)
     return TokenYaniti(

@@ -9,6 +9,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ayarlar import ayarlar
+from app.guvenlik import MUSTERI
+from app.guvenlik.istek_siniri import siparis_sinirini_uygula
 from app.guvenlik.yetki import Kimlik
 from app.hatalar import bulunamadi, cakisma, islenemez
 from app.kuyruk import is_ekle
@@ -81,6 +83,8 @@ def siparis_olustur(
         raise cakisma(
             f"{masa.ad} için açık oturum yok; garson masayı açmadan sipariş verilemez"
         )
+    if kaynak == MUSTERI:  # personel siparişi sayılmaz: müşterinin sık isteği garsonu engellemez
+        siparis_sinirini_uygula(oturum.id)
 
     urun_idleri = {k.urun_id for k in istek.kalemler}
     # FOR SHARE: siparişle aynı anda "tükendi" işaretlenirse ikisi sırayla işlenir.

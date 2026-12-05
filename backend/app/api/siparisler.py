@@ -24,11 +24,13 @@ router = APIRouter(prefix="/api/siparisler", tags=["Siparişler"], route_class=J
     "",
     status_code=201,
     response_model=SiparisYaniti,
-    responses=hata_yanitlari(400, 401, 403, 404, 409, 422),
+    responses=hata_yanitlari(400, 401, 403, 404, 409, 422, 429),
     summary="Sipariş ver",
     description=(
         "Müşteri token'ıyla masa token'dan bulunur; garson masa_id göndermelidir. "
-        "Masa oturumu kapalıysa 409 (T1), tükenen ürün varsa 409 (T2) döner."
+        "Masa oturumu kapalıysa 409 (T1), tükenen ürün varsa 409 (T2) döner. Müşteri siparişleri "
+        "masa oturumu başına sınırlıdır (varsayılan dakikada 10, aşılınca 429); personel "
+        "siparişleri sayılmaz."
     ),
 )
 def siparis_ver(

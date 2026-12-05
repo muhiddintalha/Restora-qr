@@ -59,10 +59,11 @@ def qr_giris(govde: QrGirisIstegi, db: Session = Depends(vt)) -> QrGirisYaniti:
     "/{kod}/siparisler",
     status_code=201,
     response_model=SiparisYaniti,
-    responses=hata_yanitlari(400, 403, 404, 409, 422),
+    responses=hata_yanitlari(400, 403, 404, 409, 422, 429),
     summary="QR bağlantısıyla doğrudan sipariş ver",
     description="Token gerekmez; bağlantıdaki imzalı kod masayı belirler. Masa oturumu kapalıysa "
-    "409, ürün tükendiyse 409, imza bozuksa 403 döner.",
+    "409, ürün tükendiyse 409, imza bozuksa 403 döner. Aynı masa oturumundan pencere içinde "
+    "SIPARIS_SIKLIK_LIMITI'nden fazla sipariş gelirse (varsayılan dakikada 10) 429 döner.",
 )
 def qr_ile_siparis(
     govde: SiparisIstegi,

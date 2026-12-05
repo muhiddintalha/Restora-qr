@@ -194,7 +194,7 @@ flowchart LR
 | `web` | FastAPI uygulaması (Gunicorn + Uvicorn worker). Açılışta migration uygular. |
 | `worker` | RQ worker: hazırlık süresi tahmini ve gün sonu raporu. |
 | `postgres` | Veriler (`pgveri` volume'ü). |
-| `redis` | Rapor önbelleği, giriş denemesi sayacı, iş kuyruğu (AOF açık, `redisveri` volume'ü) ve canlı olay kanalı. |
+| `redis` | Rapor önbelleği, giriş ve sipariş sınırı sayaçları, iş kuyruğu (AOF açık, `redisveri` volume'ü) ve canlı olay kanalı. |
 
 Her serviste healthcheck ve `restart: unless-stopped` vardır. Yeni sipariş verildiğinde web,
 veritabanı işlemini bitirdikten sonra olayı Redis kanalına yayınlar; SSE bağlantısı olayı mutfak
@@ -247,6 +247,7 @@ sequenceDiagram
 | Bozuk JSON | `400` · alan hataları (ör. adet 0, `boyut` > 100): `422` |
 | Gövde ya da görsel çok büyük | `413` · görsel türü JPEG/PNG/WEBP değil: `415` |
 | Aynı kullanıcı adıyla dakikada 5 hatalı girişten sonra | `429` |
+| Aynı masa oturumundan dakikada 10'dan fazla müşteri siparişi (QR bağlantısı ya da müşteri token'ı; IP'ye bakılmaz, personel siparişi sayılmaz) | `429` |
 
 Bütün hatalar `{"hata": "açıklama"}` biçimindedir. Para alanları hem TL (`tutar`) hem kuruş
 (`tutar_kurus`, tam sayı) olarak döner; hesaplar kuruş cinsinden tam sayıyla yapılır.
@@ -264,8 +265,8 @@ kalemlerdir; kuyruk uzadıkça tahmin artar. Sonuç `/api/bildirimler`'e yazıl�
 
 | Katman | Ne doğrular | Nerede çalışır |
 |---|---|---|
-| **92 birim testi** | Para bölme (özellik tabanlı testlerle), kalem durum makinesi, QR imzası, hazırlık tahmini, `dagit.sh`'ın geri dönüş davranışı. Saf iş mantığı (`app/alan`) %100 satır kapsamında. | CI, her push'ta (`ruff` ile birlikte) |
-| **25 kabul testi** | T1–T3, ortak kurallar (`401`, `403`, `409`, `413`, `415`, `422`, `429`), 3 saniye kuralı | CI, her push'ta: `cp .env.example .env && docker compose up` ile kurulan temiz sistemde |
+| **113 birim testi** | Para bölme (özellik tabanlı testlerle), kalem durum makinesi, QR imzası, hazırlık tahmini, istek sınırı (Redis ve bellek yedeği), `dagit.sh`'ın geri dönüş davranışı. Saf iş mantığı (`app/alan`) %100 satır kapsamında. | CI, her push'ta (`ruff` ile birlikte) |
+| **26 kabul testi** | T1–T3, ortak kurallar (`401`, `403`, `409`, `413`, `415`, `422`, `429`), sipariş sıklığı sınırı, 3 saniye kuralı | CI, her push'ta: `cp .env.example .env && docker compose up` ile kurulan temiz sistemde |
 | **Kural Laboratuvarı** | Aynı kuralların 17 senaryosu, panelden gerçek isteklerle | Tarayıcıda, canlı (`DEMO_MODU=true`) |
 
 **Otomatik:** sistem ayaktayken (Python 3.12+ gerekir):
@@ -395,7 +396,7 @@ girişi yoksa) sunucuda duran imajla devam eder; imaj sunucuda da yoksa yeni sü
 
 ## Hata analizi
 
-Sistemin nerede bozulabileceği 35 madde hâlinde incelendi; her birinin olasılığı, etkisi, durumu
+Sistemin nerede bozulabileceği 36 madde hâlinde incelendi; her birinin olasılığı, etkisi, durumu
 ve çözümü **[docs/hata-analizi.md](docs/hata-analizi.md)** belgesinde. Öne çıkanlar:
 
 | Risk | Ne olur? | Çözüm | Durum |
@@ -438,6 +439,7 @@ yalnızca `.env.example` bulunur. En sık değişenler: `GENEL_ADRES` (QR bağla
 | `ISTEK_MAKS_BAYT` / `YUKLEME_MAKS_BAYT` | 1 MB / 2 MB | Gövde ve görsel sınırı (413) |
 | `ONBELLEK_SN` | 60 | Rapor önbelleği süresi (`X-Cache`) |
 | `SIPARIS_MAKS_ADET` / `SIPARIS_MAKS_KALEM` / `HESAP_MAKS_KISI` | 50 / 30 / 50 | İş kuralı sınırları |
+| `SIPARIS_SIKLIK_LIMITI` / `SIPARIS_SIKLIK_PENCERESI_SN` | 10 / 60 | Masa oturumu başına müşteri siparişi sınırı (429); IP'ye bakılmaz, personel siparişi sayılmaz |
 | `TAHMIN_TABAN_DK` / `TAHMIN_KALEM_BASI_DK` / `MUTFAK_KAPASITESI` | 5 / 2 / 3 | Hazırlık tahmini |
 | `KUYRUK_ADI` / `IS_ZAMAN_ASIMI_SN` / `IS_SONUC_SAKLAMA_SN` | varsayilan / 120 / 86400 | RQ |
 | `WEB_WORKER_SAYISI` / `WEB_ZAMAN_ASIMI_SN` | 2 / 60 | Gunicorn |
@@ -493,6 +495,7 @@ backend/
   app/modeller/, migrations/      SQLAlchemy modelleri, Alembic migration'ları
   tests/birim/, tests/kabul/      birim testleri, uçtan uca kabul testleri
 frontend/                         derleme adımı olmayan arayüz: m/ (müşteri), mutfak/, panel/, ortak/
+frontend/ortak/yazitipi/          yazı tipleri (woff2) ve OFL lisansları; dışarıdan yazı tipi yüklenmez
 nginx/                            nginx yapılandırması ve HTTP/HTTPS şablonları
 deploy/sunucu-hazirla.sh          sunucunun ilk kurulumu
 docs/sunum.md                     canlı gösterim senaryosu
@@ -511,6 +514,10 @@ docs/ekran/                       README'deki ekran görüntüleri
   bu bilgisayarda açılıyorsa panel, QR kodunun altında uyarı gösterir.
 - **80 numaralı port dolu:** `.env`'de `HTTP_PORTU=8080` ve `GENEL_ADRES=http://localhost:8080`.
 - **Girişte `429`:** Aynı kullanıcı adıyla 60 saniyede 5'ten fazla deneme yapıldı; 60 saniye bekleyin.
+- **Siparişte `429`:** Aynı masa oturumundan 60 saniyede 10'dan fazla müşteri siparişi geldi. Hata
+  mesajındaki süre kadar bekleyin; garson o masaya panelden sipariş girebilir (personel siparişi
+  sayılmaz). Sınırı `.env`'deki `SIPARIS_SIKLIK_LIMITI` ve `SIPARIS_SIKLIK_PENCERESI_SN` ile değiştirip
+  `docker compose up -d` çalıştırın.
 - **Mutfak ekranında ses yok:** tarayıcılar sesi ancak bir dokunuştan sonra açar; “Mutfak ekranını
   başlat” düğmesi bunun içindir. Tabletin sessiz modunu da kapatın.
 - **Tablet ekranı kararıyor:** Ekranı uyanık tutma (Wake Lock) yalnızca HTTPS'te ya da
