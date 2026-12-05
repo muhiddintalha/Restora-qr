@@ -174,8 +174,13 @@ async function uykuyuEngelle() {
   }
 }
 
+// Tablet uykudan ya da arka plandan dönünce: ekran kilidi düşmüş, bağlantı sessizce kopmuş ve
+// tarayıcı sesi askıya almış olabilir. Kilidi yeniden alır, listeyi baştan çeker, sesi uyandırır.
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && durum.akis) uykuyuEngelle();
+  if (document.visibilityState !== "visible" || !durum.akis) return;
+  uykuyuEngelle();
+  senkronize();
+  sesiAc();
 });
 
 let kopukZamanlayici = null;

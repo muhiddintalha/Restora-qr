@@ -360,6 +360,17 @@
   font-size: var(--boy-sm);
 }
 
+.qr-uyari {
+  max-width: 44ch;
+  padding: var(--b3) var(--b4);
+  border: 1px solid var(--safran);
+  border-radius: var(--kose-m);
+  background: var(--safran-acik);
+  color: var(--safran-koyu);
+  font-size: var(--boy-sm);
+  text-align: left;
+}
+
 /* ── Kural Laboratuvarı ──────────────────────────────────── */
 .lab-izgara {
   display: grid;

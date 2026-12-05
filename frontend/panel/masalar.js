@@ -290,6 +290,17 @@ function hesapBolumu(hesap) {
   );
 }
 
+// GENEL_ADRES localhost kalırsa QR'daki bağlantı telefonda açılmaz (telefon kendine bağlanır).
+const YEREL_ADLAR = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+function yalnizBuBilgisayardaMi(baglanti) {
+  try {
+    return YEREL_ADLAR.has(new URL(baglanti).hostname);
+  } catch {
+    return false;
+  }
+}
+
 function qrBolumu(masa) {
   const goster = h("button", { sinif: "btn", type: "button" }, ikon("qr"), "QR kodunu göster");
   goster.addEventListener("click", async () => {
@@ -303,6 +314,14 @@ function qrBolumu(masa) {
         h("img", { src: qr.qr_svg, alt: `${qr.masa_ad} için QR kod`, width: 360, height: 360 }),
         h("p", { sinif: "soluk" }, "Telefon kamerasıyla okutun; menü bu masaya bağlı olarak açılır."),
         h("code", {}, qr.baglanti),
+        yalnizBuBilgisayardaMi(qr.baglanti)
+          ? h(
+              "p",
+              { sinif: "qr-uyari", role: "note" },
+              "Bu adres yalnızca bu bilgisayarda açılır; telefon okutamaz. Telefondan denemek için .env'de " +
+                "GENEL_ADRES'i bilgisayarın ağ adresine (ör. http://192.168.1.20) çevirip docker compose up -d çalıştırın.",
+            )
+          : null,
       ),
     });
   });

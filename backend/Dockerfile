@@ -28,7 +28,8 @@ RUN pip install -r requirements.txt
 
 COPY backend/ .
 COPY --from=surum /surum.txt /app/SURUM
-RUN chmod +x /app/scripts/giris.sh
+# Depo Windows'ta CRLF ile paketlenmiş olsa bile betik "bad interpreter" vermesin.
+RUN sed -i 's/\r$//' /app/scripts/giris.sh && chmod +x /app/scripts/giris.sh
 
 USER uygulama
 EXPOSE 8000

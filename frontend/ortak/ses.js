@@ -8,7 +8,13 @@ export function sesiAc() {
   const Baglam = window.AudioContext || window.webkitAudioContext;
   if (!Baglam) return;
   baglam ??= new Baglam();
-  if (baglam.state === "suspended") baglam.resume();
+  sesiUyandir();
+}
+
+// Tablet uyuyunca ya da sekme arka plana geçince tarayıcı ses bağlamını askıya alabilir
+// (özellikle iPad/Safari). Çalmadan önce uyandırmayı dener; izin yoksa sessizce vazgeçer.
+function sesiUyandir() {
+  if (baglam && baglam.state !== "running") baglam.resume().catch(() => {});
 }
 
 export function sesAcikMi() {
@@ -21,6 +27,7 @@ export function sesiAyarla(deger) {
 
 export function zil(notalar = [880, 1318.5], sure = 0.16) {
   if (!baglam || !acik) return;
+  sesiUyandir();
   const baslangic = baglam.currentTime;
   notalar.forEach((frekans, sira) => {
     const osilator = baglam.createOscillator();
