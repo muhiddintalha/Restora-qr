@@ -49,8 +49,8 @@ komutla, beş Docker servisi olarak ayağa kalkar.
 - **Kural Laboratuvarı.** 17 kabul senaryosunu panelden gerçek isteklerle çalıştırır ve dönen durum
   kodunu gösterir.
 - **Tek komutla kurulum, kendini koruyan dağıtım.** Her serviste healthcheck vardır. `main`'e
-  gönderilen değişiklik yaklaşık 1,5 dakikada yayına girer; açılmayan sürümde sağlıklı son sürüme
-  kendiliğinden dönülür.
+  gönderilen değişiklik testlerden geçince yaklaşık 3 dakikada yayına girer; testleri kırık sürüm
+  yayına girmez, açılmayan sürümde sağlıklı son sürüme kendiliğinden dönülür.
 
 ## Ekranlar
 
@@ -348,11 +348,15 @@ Commit mesajında `[skip ci]` olan push'lar (yalnız belge değişiklikleri) ne 
 bir sonraki yeşil push'la birlikte yayına çıkar. Actions → Dağıtım → *Run workflow* ile elle tetiklenen
 dağıtım CI'ı beklemez ve seçilen dalın ucunu dağıtır (ör. bir secret değiştikten sonra).
 
-| Senaryo | Canlı sunucuda ölçülen (4 Aralık 2026) |
+| Senaryo | Ölçülen |
 |---|---|
-| Normal dağıtım | Push'tan yaklaşık 1,5 dk sonra yayında; geçişte yaklaşık 10 sn kesinti |
+| Normal dağıtım | Push'tan yaklaşık 3 dk sonra yayında: önce CI (yaklaşık 80 sn), ardından dağıtım (yaklaşık 1,5 dk). Geçişte yaklaşık 10 sn kesinti |
 | Var olmayan imaj etiketi | Konteynerlere dokunulmadan geri dönüldü, kesinti olmadı |
 | Yanlış veritabanı parolası | web açılmadı; yaklaşık 25 sn kesintiden sonra eski ortamla kendiliğinden geri gelindi |
+
+Dağıtım süresi ve arıza provaları canlı sunucuda (4 Aralık 2026), CI süresi GitHub Actions'ta
+(5 Aralık 2026) ölçüldü. Dağıtım CI'a bağlanmadan önce push'tan yayına yaklaşık 1,5 dk sürüyordu;
+aradaki fark CI'ın süresi kadardır.
 
 <details>
 <summary><b>Bir kez yapılacaklar: sunucu, GitHub Secrets ve HTTPS sertifikası</b></summary>

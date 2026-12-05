@@ -23,9 +23,9 @@ C) Bütün akışın önceden çekilmiş ekran kaydı.
 3. Laptop: 1. sekme garson, 2. sekme yönetici (Kural Laboratuvarı açık, `DEMO_MODU=true`).
 4. Tablet: mutfak girişi → “Mutfak ekranını başlat” (ses açılır, ekran uyumaz). Sesi ve parlaklığı aç.
 5. Telefon: kamera hazır, ekran kaydı (plan C) telefonda.
-6. Otomatik dağıtımı göstermek için küçük bir commit'i sunumun başında `main`'e gönder. Push'tan
-   yaklaşık 1,5 dakika sonra yayına girer, geçiş anında site ~10 sn kesilir (2026-12-04 ölçümü):
-   Actions'taki dağıtım yeşil olmadan QR/sipariş gösterimine geçme.
+6. Otomatik dağıtımı göstermek için küçük bir commit'i sunumun başında `main`'e gönder (mesajında
+   `[skip ci]` olmasın). Önce CI (~80 sn), yeşilse dağıtım (~1,5 dk) çalışır: push'tan ~3 dakika sonra
+   yayına girer, geçişte site ~10 sn kesilir. Actions'taki dağıtım yeşil olmadan QR/sipariş gösterimine geçme.
 
 ## Akış
 

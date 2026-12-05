@@ -116,7 +116,8 @@ Mac'teki Docker Desktop'a en yakın ortamdır. x64'te aynı sisteme karşı 3 ta
 | Ölçüm | Sonuç | Kaynak |
 |---|---|---|
 | Sipariş → mutfak ekranı | Genelde 1 saniyenin altında; ekranda rozetle gösterilir | Kabul testi: 3 saniye kuralı |
-| `main`'e push → yayında | ≈ 1,5 dk | Canlı sunucu, 4 Aralık 2026 |
+| `main`'e push → yayında | ≈ 3 dk: önce CI (≈ 80 sn), ardından dağıtım (≈ 1,5 dk). Dağıtım CI'a bağlanmadan önce ≈ 1,5 dk idi (C2) | Dağıtım: canlı sunucu, 4 Aralık 2026 · CI: GitHub Actions, 5 Aralık 2026 |
+| CI süresi | ≈ 80 sn; işler paralel koşar: birim testleri 24 sn · x64'te kurulum, kabul ve tarayıcı testleri 76 sn (tarayıcı testleri 14 sn) · arm64'te kurulum ve kabul testleri 69 sn | GitHub Actions, 5 Aralık 2026 |
 | Sürüm geçişinde kesinti | ≈ 10 sn | Canlı sunucu, 4 Aralık 2026 |
 | Arıza provası: yanlış veritabanı parolası | web açılmadı; ≈ 25 sn kesintiden sonra eski ortamla kendiliğinden geri geldi | Canlı sunucu, 4 Aralık 2026 |
 | Arıza provası: var olmayan imaj etiketi | Konteynerlere dokunulmadan geri dönüldü, kesinti olmadı | Canlı sunucu, 4 Aralık 2026 |
