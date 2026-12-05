@@ -25,9 +25,21 @@ jobs:
       - run: ruff check app tests migrations
       - run: pytest tests/birim --cov=app/alan --cov-report=term-missing
 
+  # Final günündeki kurulumun aynısı iki mimaride. arm64, Apple Silicon Mac'e en yakın ortamdır:
+  # Docker Desktop orada da arm64 Linux imajları derleyip çalıştırır.
   kabul:
-    name: Temiz kurulum ve kabul testleri
-    runs-on: ubuntu-latest
+    name: Temiz kurulum ve kabul testleri (${{ matrix.mimari }})
+    runs-on: ${{ matrix.makine }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mimari: x64
+            makine: ubuntu-latest
+            tarayici_testleri: true
+          - mimari: arm64
+            makine: ubuntu-24.04-arm
+            tarayici_testleri: false
     steps:
       - uses: actions/checkout@v4
       - name: Final günündeki gibi kur
@@ -38,12 +50,31 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
       - run: pip install -r backend/requirements-dev.txt
       - name: Kabul testleri (T1–T3 ve ortak testler)
+        id: kabul
         working-directory: backend
         env:
           KABUL_ADRESI: http://localhost
         run: pytest tests/kabul -v
+      # Aynı ayaktaki sisteme karşı. Tarayıcı indirilmez: x64 makinesinde Google Chrome kurulu gelir.
+      # Sunucu iki mimaride aynı koddan derlendiği için tarayıcı testleri bir kez, x64'te koşar.
+      - name: Tarayıcı uçtan uca testleri (Playwright, kurulu Chrome)
+        if: ${{ !cancelled() && matrix.tarayici_testleri && steps.kabul.outcome != 'skipped' }}
+        working-directory: backend
+        env:
+          KABUL_ADRESI: http://localhost
+        run: pytest tests/e2e -v --browser-channel chrome --tracing retain-on-failure --screenshot only-on-failure
+      - name: Tarayıcı testlerinin izleri ve ekran görüntüleri
+        if: ${{ failure() && matrix.tarayici_testleri }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-izleri
+          path: backend/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Hata olursa servis logları
         if: failure()
         run: docker compose logs --tail 200

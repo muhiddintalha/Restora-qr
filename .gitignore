@@ -14,6 +14,10 @@ venv/
 .coverage
 htmlcov/
 
+# Tarayıcı testlerinin hata izleri ve README görsellerinin ham çekimleri
+test-results/
+docs/ekran/uret/ham/
+
 # Yedekler ve sunucu kayıtları
 yedekler/
 *.dump

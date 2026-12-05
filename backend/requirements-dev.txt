@@ -5,3 +5,6 @@ pytest-cov
 hypothesis
 httpx
 ruff
+# Tarayıcı uçtan uca testleri (tests/e2e). Playwright paketini de kurar; tarayıcı ayrıca gerekir:
+# makinedeki Chrome (--browser-channel chrome) ya da: playwright install chromium
+pytest-playwright

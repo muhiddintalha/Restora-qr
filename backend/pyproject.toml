@@ -10,6 +10,11 @@ pythonpath = ["."]
 addopts = "-q"
 markers = [
     "kabul: çalışan sisteme karşı uçtan uca kabul testleri (KABUL_ADRESI gerekir)",
+    "e2e: çalışan sisteme karşı tarayıcı testleri (KABUL_ADRESI ve Playwright tarayıcısı gerekir)",
+]
+filterwarnings = [
+    # pytest-playwright'ın kendi base_url fixture'ı, pytest 10'da kalkacak bir kalıp kullanıyor
+    "ignore:Session-scoped fixtures defined as instance methods",
 ]
 
 [tool.coverage.run]

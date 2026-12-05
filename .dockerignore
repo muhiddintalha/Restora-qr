@@ -7,5 +7,7 @@
 **/.pytest_cache
 **/.ruff_cache
 **/.hypothesis
+**/test-results
+docs/ekran/uret/ham
 yedekler
 *.dump
