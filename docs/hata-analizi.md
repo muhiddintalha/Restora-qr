@@ -36,8 +36,9 @@ ve alınan önlemler. Kapsam: uygulama kodu, değerlendirme günündeki temiz ku
 
 ## Önlem öncesi risk matrisi
 
-Her risk, önlem alınmadan önceki olasılığı ve etkisine göre yerleştirildi. Sağ üstteki (kırmızı
-bölge) her madde ya giderildi, ya tasarımla önlendi ya da hazır bir planı var.
+Her risk, önlem alınmadan önceki olasılığı ve etkisine göre yerleştirildi. Kalın yazılan
+hücrelerdeki (etkisi yüksek, olasılığı orta ya da yüksek) her madde ya giderildi, ya tasarımla
+önlendi ya da hazır bir planı var.
 
 | Olasılık ↓ · Etki → | Düşük | Orta | Yüksek |
 |---|---|---|---|
