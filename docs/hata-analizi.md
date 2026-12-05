@@ -93,7 +93,7 @@ Mac'teki Docker Desktop'a en yakın ortamdır. x64'te aynı sisteme karşı 3 ta
 | # | Risk | Ne olur? | Olasılık | Etki | Durum | Önlem ve çözüm |
 |---|---|---|---|---|---|---|
 | D1 | Okul Wi-Fi'ı cihazları birbirinden yalıtır ya da giriş sayfası ister | Telefon sunucuya ulaşamaz | Yüksek | Yüksek | 📋 | **A:** canlı sunucu (HTTPS) ve cihazlar mobil veriyle; okul ağına bağımlılık yok. **B:** laptop'ta `docker compose up`, telefondan hotspot, `GENEL_ADRES=http://<laptop-ip>`. **C:** akışın önceden çekilmiş ekran kaydı. Ayrıntılar [sunum.md](sunum.md)'de. |
-| D2 | Sürüm geçişi gösterimin ortasına denk gelir | Site yaklaşık 10 sn kesilir | Orta | Orta | 📋 | Dağıtım commit'i sunumun başında gönderilir; Actions'taki dağıtım yeşil olmadan QR ve sipariş gösterimine geçilmez. |
+| D2 | Sürüm geçişi gösterimin ortasına denk gelir | Site 10–20 sn kesilir | Orta | Orta | 📋 | Dağıtım commit'i sunumun başında gönderilir; Actions'taki dağıtım yeşil olmadan QR ve sipariş gösterimine geçilmez. |
 | D3 | Sunucu kapalı kalmış | Adres açılmaz | Orta | Yüksek | 📋 | Makine krediyi korumak için durdurulur. Gösterimden en az 15 dk önce `az vm start` çalıştırılır; konteynerler kendiliğinden açılır. Ardından `/saglik` kontrol edilir. |
 | D4 | Kural Laboratuvarı çalışmaz | Senaryolar rol token'ı alamaz | Düşük | Orta | 📋 | Sunucuda `DEMO_MODU=true` (GitHub Variable) olmalı. |
 | D5 | Yazı tipleri yüklenmez | Arayüz sistem yazı tiplerine düşer; işlev değişmez | Düşük | Düşük | ✅ | Fraunces, Manrope ve JetBrains Mono depoda (`frontend/ortak/yazitipi/`, SIL OFL 1.1 lisans metinleriyle) ve sunucunun kendisinden gelir. Google Fonts'a istek gitmez; CSP yazı tipi ve stil için yalnızca sitenin kendi adresine izin verir. B planı internetsiz de aynı görünür. Playwright ile doğrulandı: beş ekranda istekler yalnızca yerel adrese gitti, yüklenen yazı tipleri öncekiyle aynı, masaüstü ekranlar piksel piksel aynı. |
@@ -103,7 +103,7 @@ Mac'teki Docker Desktop'a en yakın ortamdır. x64'te aynı sisteme karşı 3 ta
 | # | Risk | Ne olur? | Olasılık | Etki | Durum | Önlem ve çözüm |
 |---|---|---|---|---|---|---|
 | C1 | Bozuk sürüm yayına girer (açılmayan imaj, yanlış gizli değer) | Site açılmaz | Orta | Yüksek | 🛡️ | `dagit.sh` sağlıklı açıldığı doğrulanmış son ortama (`.env.saglam`) ve sürüme kendiliğinden döner. İş akışı kırmızı görünür (çıkış kodu 2), `surumler.log`'a geri dönüş satırı düşer. Canlıda prova edildi (aşağıda “Ölçümler”); davranış `backend/tests/birim/test_dagit_betigi.py` ile de test edilir. |
-| C2 | Testleri kırık ama açılabilen bir sürüm | Mantık hatası yayına girer | Düşük | Orta | ✅ | Dağıtım CI'ı bekler (`workflow_run`): yalnızca `main`'e yapılan push'lardan CI'ı yeşil biten commit'ler dağıtılır. Birim testlerinden, iki mimarideki kabul testlerinden ya da tarayıcı testlerinden biri kırmızıysa o commit yayına girmez. Dağıtılan commit yeşil olanların en yenisidir; yayındaki sürüm onu zaten içeriyorsa dağıtım atlanır, böylece sırasız biten CI'lar siteyi geriye götürmez. Bedeli: push'tan yayına süre CI süresi kadar uzadı (aşağıda “Ölçümler”). Actions'tan elle tetiklenen dağıtım CI'ı beklemez. |
+| C2 | Testleri kırık ama açılabilen bir sürüm | Mantık hatası yayına girer | Düşük | Orta | ✅ | Dağıtım CI'ı bekler (`workflow_run`): yalnızca `main`'e yapılan push'lardan CI'ı yeşil biten commit'ler dağıtılır. Birim testlerinden, iki mimarideki kabul testlerinden ya da tarayıcı testlerinden biri kırmızıysa o commit yayına girmez. Dağıtılan commit yeşil olanların en yenisidir; yayındaki sürüm onu zaten içeriyorsa dağıtım atlanır, böylece sırasız biten CI'lar siteyi geriye götürmez. Bedeli: push'tan yayına süre yaklaşık 1,5 dk'dan 3,5 dk'ya çıktı (aşağıda “Ölçümler”). Actions'tan elle tetiklenen dağıtım CI'ı beklemez. |
 | C3 | GHCR'ye erişilemez | İmaj çekilemez | Düşük | Orta | 🛡️ | `dagit.sh` sunucuda duran imajla devam eder; imaj sunucuda da yoksa önceki sürüme döner. |
 | C4 | TLS sertifikasının süresi dolar | Tarayıcı güvenlik uyarısı verir | Düşük | Yüksek | 🛡️ | Sertifika 3 Mart 2027'ye kadar geçerli. certbot zamanlayıcısı açık; yenilemeden sonra `--deploy-hook` nginx'i yeniden başlatır. |
 | C5 | Disk dolar | Yeni dağıtım başarısız olur | Düşük | Orta | 📋 | Her dağıtım SHA etiketli yeni imaj bırakır. 4 Aralık'ta 12 imaj, 1,29 GB yer kaplıyordu (435 MB'ı kullanılmıyor), disk %14 doluydu. Gerektiğinde: `docker image prune -a --filter "until=168h"`. Silinen bir sürüme dönülürse `dagit.sh` imajı yeniden çekmeyi dener. |
@@ -116,9 +116,9 @@ Mac'teki Docker Desktop'a en yakın ortamdır. x64'te aynı sisteme karşı 3 ta
 | Ölçüm | Sonuç | Kaynak |
 |---|---|---|
 | Sipariş → mutfak ekranı | Genelde 1 saniyenin altında; ekranda rozetle gösterilir | Kabul testi: 3 saniye kuralı |
-| `main`'e push → yayında | ≈ 3 dk: önce CI (≈ 80 sn), ardından dağıtım (≈ 1,5 dk). Dağıtım CI'a bağlanmadan önce ≈ 1,5 dk idi (C2) | Dağıtım: canlı sunucu, 4 Aralık 2026 · CI: GitHub Actions, 5 Aralık 2026 |
-| CI süresi | ≈ 80 sn; işler paralel koşar: birim testleri 24 sn · x64'te kurulum, kabul ve tarayıcı testleri 76 sn (tarayıcı testleri 14 sn) · arm64'te kurulum ve kabul testleri 69 sn | GitHub Actions, 5 Aralık 2026 |
-| Sürüm geçişinde kesinti | ≈ 10 sn | Canlı sunucu, 4 Aralık 2026 |
+| `main`'e push → yayında | 3 dk 21 sn: önce CI (86 sn), ardından dağıtım (115 sn). Dağıtım CI'a bağlanmadan önce ≈ 1,5 dk idi (C2) | Canlı sunucu, 5 Aralık 2026 |
+| CI süresi | 80–85 sn; işler paralel koşar: birim testleri 19–27 sn · x64'te kurulum, kabul ve tarayıcı testleri 76–82 sn (tarayıcı testleri ≈ 14 sn) · arm64'te kurulum ve kabul testleri 60–69 sn | GitHub Actions, üç çalışma, 5 Aralık 2026 |
+| Sürüm geçişinde kesinti | ≈ 10–20 sn: 4 Aralık'ta ≈ 10 sn, 5 Aralık'ta ≈ 18 sn | Canlı sunucu, 4 ve 5 Aralık 2026 |
 | Arıza provası: yanlış veritabanı parolası | web açılmadı; ≈ 25 sn kesintiden sonra eski ortamla kendiliğinden geri geldi | Canlı sunucu, 4 Aralık 2026 |
 | Arıza provası: var olmayan imaj etiketi | Konteynerlere dokunulmadan geri dönüldü, kesinti olmadı | Canlı sunucu, 4 Aralık 2026 |
 | Sunucu kaynakları | Disk %14 · bellek 881 MB / 3,9 GB | Canlı sunucu, 4 Aralık 2026 |

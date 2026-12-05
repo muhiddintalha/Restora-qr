@@ -24,8 +24,8 @@ C) Bütün akışın önceden çekilmiş ekran kaydı.
 4. Tablet: mutfak girişi → “Mutfak ekranını başlat” (ses açılır, ekran uyumaz). Sesi ve parlaklığı aç.
 5. Telefon: kamera hazır, ekran kaydı (plan C) telefonda.
 6. Otomatik dağıtımı göstermek için küçük bir commit'i sunumun başında `main`'e gönder (mesajında
-   `[skip ci]` olmasın). Önce CI (~80 sn), yeşilse dağıtım (~1,5 dk) çalışır: push'tan ~3 dakika sonra
-   yayına girer, geçişte site ~10 sn kesilir. Actions'taki dağıtım yeşil olmadan QR/sipariş gösterimine geçme.
+   `[skip ci]` olmasın). Önce CI (~1,5 dk), yeşilse dağıtım (~2 dk) çalışır: push'tan ~3,5 dakika sonra
+   yayına girer, geçişte site 10–20 sn kesilir. Actions'taki dağıtım yeşil olmadan QR/sipariş gösterimine geçme.
 
 ## Akış
 
