@@ -67,6 +67,9 @@ class Ayarlar(BaseSettings):
     siparis_maks_adet: int = Field(default=50, ge=1)
     siparis_maks_kalem: int = Field(default=30, ge=1)
     hesap_maks_kisi: int = Field(default=50, ge=1)
+    # Masa oturumu başına müşteri siparişi sınırı (aşılınca 429)
+    siparis_siklik_limiti: int = Field(default=10, ge=1)
+    siparis_siklik_penceresi_sn: int = Field(default=60, ge=1)
 
     # Hazırlık süresi tahmini
     tahmin_taban_dk: float = Field(default=5, ge=0)

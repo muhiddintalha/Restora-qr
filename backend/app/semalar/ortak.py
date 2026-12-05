@@ -24,7 +24,7 @@ _ACIKLAMALAR = {
     413: "Gövde ya da dosya çok büyük",
     415: "Desteklenmeyen içerik ya da dosya türü",
     422: "Alanlar doğrulanamadı (ör. adet 0, boyut 100'den büyük)",
-    429: "Çok fazla hatalı giriş denemesi",
+    429: "Çok fazla istek (hatalı giriş denemesi ya da aynı masadan sık sipariş); Retry-After kadar bekleyin",
     503: "Veritabanı, Redis ya da kuyruk geçici olarak kullanılamıyor",
 }
 

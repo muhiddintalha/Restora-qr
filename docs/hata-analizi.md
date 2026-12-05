@@ -7,17 +7,17 @@ ve alınan önlemler. Kapsam: uygulama kodu, değerlendirme günündeki temiz ku
 | | |
 |---|---|
 | Son gözden geçirme | 5 Aralık 2026 |
-| İncelenen risk | 35 |
-| Doğrulama | 92 birim testi (`app/alan` %100 satır kapsamı) · 25 kabul testi, x64 ve arm64'te temiz kurulumla · telefon, tablet ve laptop boyutunda 3 tarayıcı testi (Playwright, CI'da her push'ta) · Kural Laboratuvarı 17/17 · canlı sunucuda iki arıza provası |
+| İncelenen risk | 36 |
+| Doğrulama | 113 birim testi (`app/alan` %100 satır kapsamı) · 26 kabul testi, x64 ve arm64'te temiz kurulumla · telefon, tablet ve laptop boyutunda 3 tarayıcı testi (Playwright, CI'da her push'ta) · Kural Laboratuvarı 17/17 · canlı sunucuda iki arıza provası |
 
 ## Özet
 
 | Durum | Sayı | Anlamı |
 |---|---|---|
-| ✅ Giderildi | 4 | Bu incelemede kodda düzeltildi ve doğrulandı |
+| ✅ Giderildi | 6 | Bu incelemede kodda düzeltildi ve doğrulandı |
 | 🛡️ Tasarımla önlenmiş | 16 | Mimari zaten karşılıyor; testle ya da canlı provayla doğrulandı |
 | 📋 Belgelendi | 14 | Bir kullanıcı adımıyla önlenir; adım README'de ya da sunum senaryosunda |
-| ⚠️ Kabul edildi | 1 | Etkisi sınırlı, bilinen risk; gerekçesi aşağıda |
+| ⚠️ Kabul edildi | 0 | Önlemsiz bırakılan bilinen risk kalmadı |
 
 **En kritik beş risk ve durumları:**
 
@@ -44,7 +44,7 @@ hücrelerdeki (etkisi yüksek, olasılığı orta ya da yüksek) her madde ya gi
 |---|---|---|---|
 | **Yüksek** | S8 | G4, K3 | **G1, D1** |
 | **Orta** | G6 | G3, S6, D2 | **G2, S3, S5, K1, K2, K6, D3, C1** |
-| **Düşük** | S2, K7, D5 | G5, S4, S7, S9, K5, D4, C2, C3, C5, C7 | S1, K4, C4, C6, C8 |
+| **Düşük** | S2, K7, D5 | G5, S4, S7, S9, S10, K5, D4, C2, C3, C5, C7 | S1, K4, C4, C6, C8 |
 
 ## 1. Canlı akış ve mutfak ekranı
 
@@ -61,7 +61,7 @@ hücrelerdeki (etkisi yüksek, olasılığı orta ya da yüksek) her madde ya gi
 
 | # | Risk | Ne olur? | Olasılık | Etki | Durum | Önlem ve çözüm |
 |---|---|---|---|---|---|---|
-| S1 | Redis durur | Canlı akış, önbellek ve iş kuyruğu çalışmaz | Düşük | Yüksek | 🛡️ | Sipariş, menü ve hesap PostgreSQL ile çalışmayı sürdürür. Olay yayınlanamazsa asıl işlem bozulmaz (`app/olaylar.py`). Giriş sınırı süreç içi yedek sayaçla sürer, rapor önbelleksiz hesaplanır. Siparişin tahmin işi kuyruğa eklenemezse sipariş yine kaydedilir; elle başlatılan gün sonu raporu ise açık bir `503` döner. `/saglik` `503` gösterir. Redis geri gelince ekranlar kendiliğinden bağlanıp listeyi yeniden yükler. |
+| S1 | Redis durur | Canlı akış, önbellek ve iş kuyruğu çalışmaz | Düşük | Yüksek | 🛡️ | Sipariş, menü ve hesap PostgreSQL ile çalışmayı sürdürür. Olay yayınlanamazsa asıl işlem bozulmaz (`app/olaylar.py`). Giriş ve sipariş sınırları süreç içi yedek sayaçla sürer, rapor önbelleksiz hesaplanır. Siparişin tahmin işi kuyruğa eklenemezse sipariş yine kaydedilir; elle başlatılan gün sonu raporu ise açık bir `503` döner. `/saglik` `503` gösterir. Redis geri gelince ekranlar kendiliğinden bağlanıp listeyi yeniden yükler. |
 | S2 | Worker durur | Hazırlık tahmini ve gün sonu raporu gecikir | Düşük | Düşük | 🛡️ | İşler Redis kuyruğunda bekler (AOF açık, yeniden başlatmada kaybolmaz); worker açılınca tamamlanır. Başarısız iş 5 ve 15 sn sonra iki kez yeniden denenir. Sunumda canlı gösterilir. |
 | S3 | Eşzamanlı işlem: iki garson aynı masayı açar, iki ekran aynı kaleme dokunur, aynı hesap parçası iki kez ödenir | Çift kayıt, tutarsız durum, fazla tahsilat | Orta | Yüksek | 🛡️ | Masa satırı kilitlenir ve veritabanında “masa başına tek açık oturum” kısıtı vardır. Durum değişikliği koşullu güncellemedir (`WHERE durum = beklenen`). Hesap parçası başına tek ödeme kısıtı ve oturum kilidi vardır. Her durumda kaybeden istek `409` alır. |
 | S4 | Ekranlar geri alınmış bir değişikliği görür | Mutfakta hayalet fiş | Düşük | Orta | 🛡️ | Olaylar yalnızca veritabanı işlemi (commit) tamamlandıktan sonra yayınlanır. |
@@ -70,11 +70,12 @@ hücrelerdeki (etkisi yüksek, olasılığı orta ya da yüksek) her madde ya gi
 | S7 | Giriş kilidi (`429`) | Parolayı arka arkaya yanlış yazan kullanıcı 60 sn giriş yapamaz | Düşük | Orta | 📋 | Kasıtlı: sayaç kullanıcı adı başına tutulur ve parola kontrolünden önce artar, aynı anda gelen 6 istekten biri kesinlikle `429` alır. Kilitlenen kullanıcı 60 sn bekler. Kural Laboratuvarı'nın `429` senaryosu `lab-<zaman>` biçiminde ayrı bir kullanıcı adı kullanır; gerçek hesapları kilitlemez. |
 | S8 | Konteynerler UTC saatiyle çalışır | Raporlarda saatler 3 saat kayar | Yüksek | Düşük | 🛡️ | Raporlar `SAAT_DILIMI=Europe/Istanbul` ile gruplanır. |
 | S9 | Veritabanı bağlantı havuzu tükenir | İstekler yavaşlar ya da zaman aşımına düşer | Düşük | Orta | 🛡️ | Canlı akış bağlantıları veritabanı bağlantısı tutmaz: yalnızca bileti doğrular ve Redis kanalını dinler. |
+| S10 | Aynı masadan sipariş seli: takılan bir telefonun yeniden denemesi, şaka ya da betik | Mutfak ekranı sahte fişlerle dolar; veritabanı ve Redis gereksiz yük altında kalır | Düşük | Orta | ✅ | Müşteri siparişleri masa oturumu başına sayılır: 60 sn'de en fazla 10 (`SIPARIS_SIKLIK_LIMITI`, `SIPARIS_SIKLIK_PENCERESI_SN`); fazlası `429` ve `Retry-After` alır. IP'ye bakılmaz: sunumda aynı NAT arkasındaki telefonlar birbirini engellemez, yeni açılan oturum sıfırdan başlar. Personel siparişleri sayılmaz. Sayaç Redis'te atomik tutulur; Redis yoksa süreç içi yedek sayaçla sürer (`app/guvenlik/istek_siniri.py`). Reddedilen istek de sayılır (ör. tükenen ürün). Bedeli: QR bağlantısını bilen biri 10 istekle masanın müşteri siparişini pencere sonuna kadar durdurabilir; sınır olmasa aynı kişi mutfağı sınırsız fişle doldurabilirdi. Bu sürede garson panelden sipariş girer. Kural Laboratuvarı'nın tam turu laboratuvar masasına 4 sipariş verip masayı kapattığı için sınıra takılmaz. |
 
 ## 3. Temiz kurulum (değerlendirme günü)
 
 Değerlendirme `cp .env.example .env && docker compose up -d --build` ile yapılır. CI bu iki komutu
-her push'ta iki temiz makinede çalıştırıp 25 kabul testini koşar: x64 ve arm64. arm64, Apple Silicon
+her push'ta iki temiz makinede çalıştırıp 26 kabul testini koşar: x64 ve arm64. arm64, Apple Silicon
 Mac'teki Docker Desktop'a en yakın ortamdır. x64'te aynı sisteme karşı 3 tarayıcı testi de koşar.
 
 | # | Risk | Ne olur? | Olasılık | Etki | Durum | Önlem ve çözüm |
@@ -95,7 +96,7 @@ Mac'teki Docker Desktop'a en yakın ortamdır. x64'te aynı sisteme karşı 3 ta
 | D2 | Sürüm geçişi gösterimin ortasına denk gelir | Site yaklaşık 10 sn kesilir | Orta | Orta | 📋 | Dağıtım commit'i sunumun başında gönderilir; Actions'taki dağıtım yeşil olmadan QR ve sipariş gösterimine geçilmez. |
 | D3 | Sunucu kapalı kalmış | Adres açılmaz | Orta | Yüksek | 📋 | Makine krediyi korumak için durdurulur. Gösterimden en az 15 dk önce `az vm start` çalıştırılır; konteynerler kendiliğinden açılır. Ardından `/saglik` kontrol edilir. |
 | D4 | Kural Laboratuvarı çalışmaz | Senaryolar rol token'ı alamaz | Düşük | Orta | 📋 | Sunucuda `DEMO_MODU=true` (GitHub Variable) olmalı. |
-| D5 | Yazı tipleri yüklenmez | Arayüz sistem yazı tiplerine düşer; işlev değişmez | Düşük | Düşük | ⚠️ | Fraunces, Manrope ve JetBrains Mono Google Fonts'tan gelir. Kabul edildi: A ve B planlarının ikisinde de internet var, yalnızca görünüm etkilenir. |
+| D5 | Yazı tipleri yüklenmez | Arayüz sistem yazı tiplerine düşer; işlev değişmez | Düşük | Düşük | ✅ | Fraunces, Manrope ve JetBrains Mono depoda (`frontend/ortak/yazitipi/`, SIL OFL 1.1 lisans metinleriyle) ve sunucunun kendisinden gelir. Google Fonts'a istek gitmez; CSP yazı tipi ve stil için yalnızca sitenin kendi adresine izin verir. B planı internetsiz de aynı görünür. Playwright ile doğrulandı: beş ekranda istekler yalnızca yerel adrese gitti, yüklenen yazı tipleri öncekiyle aynı, masaüstü ekranlar piksel piksel aynı. |
 
 ## 5. Canlı sunucu ve dağıtım hattı
 
@@ -120,7 +121,7 @@ Mac'teki Docker Desktop'a en yakın ortamdır. x64'te aynı sisteme karşı 3 ta
 | Arıza provası: yanlış veritabanı parolası | web açılmadı; ≈ 25 sn kesintiden sonra eski ortamla kendiliğinden geri geldi | Canlı sunucu, 4 Aralık 2026 |
 | Arıza provası: var olmayan imaj etiketi | Konteynerlere dokunulmadan geri dönüldü, kesinti olmadı | Canlı sunucu, 4 Aralık 2026 |
 | Sunucu kaynakları | Disk %14 · bellek 881 MB / 3,9 GB | Canlı sunucu, 4 Aralık 2026 |
-| Testler | 92 birim (`app/alan` %100 satır) · 25 kabul (x64 ve arm64) · 3 tarayıcı · Kural Laboratuvarı 17/17 | 5 Aralık 2026 |
+| Testler | 113 birim (`app/alan` %100 satır) · 26 kabul (x64 ve arm64) · 3 tarayıcı · Kural Laboratuvarı 17/17 | 5 Aralık 2026 |
 
 ## Bu incelemede yapılan düzeltmeler
 
@@ -129,8 +130,10 @@ Mac'teki Docker Desktop'a en yakın ortamdır. x64'te aynı sisteme karşı 3 ta
 | Mutfak tableti uykudan ya da arka plandan dönünce listeyi baştan çeker, ses bağlamını uyandırır, ekran kilidini yeniden ister | `frontend/mutfak/mutfak.js`, `frontend/ortak/ses.js` | Playwright: görünürlük olayından sonra liste isteği 2 → 3 |
 | QR adresi yalnızca bu bilgisayarda açılıyorsa panel uyarı ve çözüm adımı gösterir | `frontend/panel/masalar.js`, `frontend/panel/panel.css` | Playwright: `localhost` kurulumunda uyarı görünür |
 | Açılış betiklerindeki CRLF satır sonları derlemede temizlenir | `backend/Dockerfile`, `nginx/Dockerfile` | Temiz derleme: beş servis `healthy`, 25 kabul testi geçti |
+| Yazı tipleri depoya alındı; Google Fonts bağlantıları ve CSP izinleri kaldırıldı, yazı tipleri bir hafta önbellekte tutulur (D5) | `frontend/ortak/yazitipi/`, dört `index.html`, `nginx/site-ortak.conf`, `nginx/nginx.conf` | Playwright, önce/sonra: Google'a istek yok, yüklenen yazı tipleri aynı; vitrin ve panel girişi piksel piksel aynı, diğer farklar yalnızca saat ve canlı göstergeler. Telefon görünümünde Google'ın mobil yazı tipi derlemesinden kalan kenar yumuşatma farkı (en çok 33/255) var; harf şekli ve yerleşim aynı |
+| Müşteri siparişine masa oturumu başına istek sınırı (`429`, `Retry-After`); giriş sınırıyla aynı sayaç sınıfı (`PencereSayaci`, ayrı anahtar), Redis yoksa bellek yedeği (S10) | `backend/app/guvenlik/istek_siniri.py`, `backend/app/servisler/siparis_servisi.py` | 21 birim testi; kabul testi: 10 sipariş `201`, 11. `429`, aynı masaya garson siparişi `201` |
 | Dağıtım CI'ın başarısını bekler; dağıtılan commit yeşil CI'ların en yenisidir, yayındaki sürüm onu içeriyorsa atlanır (C2) | `.github/workflows/dagit.yml` | Karar adımı 17 senaryoda yerelde sınandı (sahte git geçmişi, `gh` ve `curl` taklidi): kırmızı CI, sırasız biten CI, kuyrukta iptal edilen dağıtım, API gecikmesi, kapalı site, elle tetikleme |
-| CI'a telefon, tablet ve laptop boyutunda tarayıcı testleri ve arm64 temiz kurulum eklendi | `backend/tests/e2e/`, `.github/workflows/ci.yml` | Yerelde 25 kabul ve 3 tarayıcı testi üç tur arka arkaya geçti; tarayıcı testleri arayüze bilerek sokulan dört hatayı (mutasyon) yakaladı |
+| CI'a telefon, tablet ve laptop boyutunda tarayıcı testleri ve arm64 temiz kurulum eklendi | `backend/tests/e2e/`, `.github/workflows/ci.yml` | Yerelde kabul ve tarayıcı testleri üç tur arka arkaya geçti; tarayıcı testleri arayüze bilerek sokulan dört hatayı (mutasyon) yakaladı |
 
 ## Arıza anında hızlı rehber
 
@@ -143,6 +146,7 @@ Sunucuda komutlara `-f compose.yaml -f compose.prod.yaml` ekleyin (`cd ~/restora
 | Ekranlarda “bağlantı sorunlu” | `/saglik`: `redis` alanı | `docker compose restart redis`; ekranlar kendiliğinden bağlanır |
 | Telefon QR'ı açmıyor | Panelin QR çekmecesindeki uyarı, `.env`'deki `GENEL_ADRES` | `GENEL_ADRES`'i ağ adresine çevirip `docker compose up -d` |
 | Girişte `429` | Aynı kullanıcı adıyla son 60 sn'deki denemeler | 60 sn bekleyin |
+| Siparişte `429` | Aynı masa oturumunun son 60 sn'deki müşteri siparişleri (S10) | Mesajdaki süre kadar bekleyin; garson panelden sipariş girebilir |
 | Mutfakta ses yok | Tabletin sessiz modu, “Mutfak ekranını başlat” | Düğmeye dokunun, sesi açın |
 | Push yayına çıkmadı | Actions'ta CI kırmızı mı; Dağıtım'ın “Dağıtılacak sürümü belirle” adımındaki not | CI'ı düzeltip yeniden push edin; acilse Actions → Dağıtım → *Run workflow* (CI beklenmez) |
 | Yeni sürüm açılmadı | Actions günlüğü, sunucuda `tail surumler.log` | Otomatik geri dönüş çalışır; gerekirse `./rollback.sh <önceki-sha>` |
