@@ -1,18 +1,122 @@
-# Kekik Lokanta · Restoran QR sipariş ve canlı mutfak ekranı
+<div align="center">
 
-Müşteriler masadaki **imzalı QR kodla** hesap açmadan sipariş verir, mutfak siparişleri
-**sayfa yenilenmeden** (Server-Sent Events) canlı bir ekranda izler, hesap **kişi sayısına eşit**
-ya da **kalem bazında** bölünerek ödenir. Arka plan işleri (hazırlık süresi tahmini, gün sonu
-raporu) Redis kuyruğu üzerinden ayrı bir worker servisinde çalışır.
+# Kekik Lokanta
+
+**Restoran QR sipariş ve canlı mutfak ekranı**
+
+Masadaki imzalı QR ile hesap açmadan sipariş · saniyeler içinde mutfağa düşen canlı fişler · kuruşu kuruşuna bölünen hesap
+
+[![CI](https://github.com/muhiddintalha/Restora-qr/actions/workflows/ci.yml/badge.svg)](https://github.com/muhiddintalha/Restora-qr/actions/workflows/ci.yml)
+[![Dağıtım](https://github.com/muhiddintalha/Restora-qr/actions/workflows/dagit.yml/badge.svg)](https://github.com/muhiddintalha/Restora-qr/actions/workflows/dagit.yml)
+![Python 3.13](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688?logo=fastapi&logoColor=white)
+![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
+![Redis 7.4](https://img.shields.io/badge/Redis-7.4-DC382D?logo=redis&logoColor=white)
+![nginx](https://img.shields.io/badge/nginx-HTTP%2F2-009639?logo=nginx&logoColor=white)
+![Docker Compose](https://img.shields.io/badge/Docker_Compose-5_servis-2496ED?logo=docker&logoColor=white)
+
+[**Canlı sürüm**](https://kekiklokanta.swedencentral.cloudapp.azure.com) · [Hızlı kurulum](#hızlı-kurulum) · [Ekranlar](#ekranlar) · [Mimari](#mimari) · [Testler](#testler) · [Dağıtım](#dağıtım-cicd-ve-geri-dönüş) · [Hata analizi](docs/hata-analizi.md) · [Sunum senaryosu](docs/sunum.md)
+
+<br>
+
+<img src="docs/ekran/vitrin.png" alt="Laptopta personel panelinin masa planı, tablette canlı mutfak ekranı, telefonda müşteri menüsü" width="100%">
+
+<sub>Laptopta personel paneli, tablette mutfak ekranı, telefonda müşteri menüsü. Hepsi aynı kurulumdan alınmış gerçek ekran görüntüleri.</sub>
+
+</div>
+
+<br>
+
+Müşteri masadaki **imzalı QR kodu** okutup hesap açmadan sipariş verir. Sipariş **sayfa
+yenilenmeden** (Server-Sent Events) mutfaktaki tablete düşer. Garson masayı ve hesabı laptoptan
+yönetir; hesap **kişi sayısına eşit** ya da **kalem bazında** bölünür. Hazırlık süresi tahmini ve
+gün sonu raporu Redis kuyruğu üzerinden ayrı bir **worker** serviste çalışır. Bütün sistem tek
+komutla, beş Docker servisi olarak ayağa kalkar.
+
+## Öne çıkanlar
+
+- **Hesapsız sipariş, imzalı QR.** Masa oturumunu garson açar. Masadaki QR, HMAC-SHA256 ile
+  imzalanmış bir bağlantıdır: tek karakteri değişen kod `403`, kapalı masanın koduyla sipariş `409` alır.
+- **Canlı mutfak ekranı.** Sipariş, veritabanı işlemi biter bitmez Redis pub/sub ve SSE ile tablete
+  düşer; ölçülen süre genelde 1 saniyenin altındadır. Sesli uyarı ve ekranı uyanık tutma vardır.
+  Bağlantı koparsa ya da tablet uyursa liste kendiliğinden toparlanır.
+- **Yalnızca ileri giden durumlar.** alındı → hazırlanıyor → hazır → servis edildi. Geri dönüş,
+  atlama ya da aynı duruma geçiş `409` alır; iki ekran aynı kaleme aynı anda dokunursa yalnızca biri geçer.
+- **Kuruşu kuruşuna hesap.** Eşit ya da kalem bazında bölme, kuruş cinsinden tam sayıyla yapılır.
+  Parçaların toplamı her zaman hesaba eşittir; bu, özellik tabanlı testlerle denenir.
+- **Arka plan işleri.** RQ worker hazırlık süresini mutfak kuyruğuna göre tahmin eder ve gün sonu
+  raporunu üretir. Worker kapalıyken iş kaybolmaz.
+- **Kural Laboratuvarı.** 17 kabul senaryosunu panelden gerçek isteklerle çalıştırır ve dönen durum
+  kodunu gösterir.
+- **Tek komutla kurulum, kendini koruyan dağıtım.** Her serviste healthcheck vardır. `main`'e
+  gönderilen değişiklik yaklaşık 1,5 dakikada yayına girer; açılmayan sürümde sağlıklı son sürüme
+  kendiliğinden dönülür.
+
+## Ekranlar
 
 | Ekran | Adres | Kim kullanır |
 |---|---|---|
 | Giriş sayfası | `/` | Herkes |
-| Müşteri menüsü | `/m/<qr-kodu>` (masadaki QR açar) | Müşteri (telefon) |
-| Mutfak ekranı | `/mutfak/` | Mutfak (tablet) |
-| Personel paneli | `/panel/` | Garson ve yönetici (laptop) |
+| Müşteri menüsü | `/m/<qr-kodu>` (masadaki QR açar) | Müşteri · telefon |
+| Mutfak ekranı | `/mutfak/` | Mutfak · tablet |
+| Personel paneli | `/panel/` | Garson ve yönetici · laptop |
 | API belgesi (OpenAPI) | `/api/docs` | Geliştirici |
 | Sağlık | `/saglik` | İzleme |
+
+### Müşteri · telefon
+
+QR'ı okutan müşteri uygulama indirmeden, hesap açmadan menüyü görür. Siparişin her adımı telefonda
+canlı izlenir; hesap telefondan bölünüp ödenir.
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/ekran/musteri-menu.png" width="230" alt="Masa 1 karşılama kartı, kategori sekmeleri ve fiyatlı ürün kartlarıyla müşteri menüsü"><br><b>1 · Menü</b><br><sub>Masaya özel karşılama, kategoriler</sub></td>
+    <td align="center" width="33%"><img src="docs/ekran/musteri-urun.png" width="230" alt="Izgara köfte için porsiyon ve yan ürün seçimi, adet ve Sepete ekle düğmesi"><br><b>2 · Seçenekler</b><br><sub>Porsiyon ve yan ürün, fiyat farkıyla</sub></td>
+    <td align="center" width="33%"><img src="docs/ekran/musteri-sepet.png" width="230" alt="Sepette iki ürün, sipariş notu alanı, toplam ve Siparişi mutfağa gönder düğmesi"><br><b>3 · Sepet</b><br><sub>Adet, sipariş notu, toplam</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/ekran/musteri-gonderildi.png" width="230" alt="Siparişiniz mutfakta onayı, sipariş numarası ve Siparişimi izle düğmesi"><br><b>4 · Mutfağa gitti</b><br><sub>Sipariş numarası ve onay</sub></td>
+    <td align="center"><img src="docs/ekran/musteri-takip.png" width="230" alt="Siparişlerim ekranında yaklaşık 12 dakikalık tahmin ve kalemlerin durum çubukları"><br><b>5 · Canlı takip</b><br><sub>Worker'dan gelen hazırlık tahmini</sub></td>
+    <td align="center"><img src="docs/ekran/musteri-hesap.png" width="230" alt="Kalan tutar; tamamı, eşit böl ve kalem bazında ödeme seçenekleri; adisyon"><br><b>6 · Hesap</b><br><sub>Tamamı, eşit ya da kalem bazında</sub></td>
+  </tr>
+</table>
+
+### Mutfak · tablet
+
+<img src="docs/ekran/mutfak.png" alt="Koyu temalı mutfak ekranı: Yeni, Hazırlanıyor ve Hazır sütunlarında masa fişleri, bekleme sayaçları ve durum düğmeleri" width="100%">
+
+Fişler üç sütunda akar: **Yeni → Hazırlanıyor → Hazır**. Her fişte masanın bekleme süresi sayar,
+yeni sipariş zil sesiyle düşer. Stok ekranında tükendi olarak işaretlenen ürün, müşterinin
+menüsünde anında “TÜKENDİ” görünür.
+
+### Personel paneli · laptop
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/ekran/panel-masalar.png" width="380" alt="Salon, bahçe ve teras bölümlerinde masa planı; açık masalarda tutar ve mutfak durumu"></td>
+    <td width="50%"><img src="docs/ekran/panel-masa.png" width="380" alt="Masa 3 çekmecesi: kalemlerin durumu, Servis et düğmesi, kalan hesap ve tahsilat düğmeleri"></td>
+  </tr>
+  <tr>
+    <td><b>Masalar.</b> Salon planı; açık masada tutar, mutfaktaki ve hazır bekleyen kalem sayısı. Hazır kalemi olan masa yeşil nabızla öne çıkar.</td>
+    <td><b>Masa ayrıntısı.</b> Masayı açma, QR kodunu gösterme, hazır kalemi servis etme, nakit ya da kartla tahsilat ve masayı kapatma.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/ekran/panel-raporlar.png" width="380" alt="Raporlar: saatlik sipariş yoğunluğu grafiği, ciro, en çok satanlar ve gün sonu raporu"></td>
+    <td><img src="docs/ekran/panel-sistem.png" width="380" alt="Sistem: dört servisin durumu, çalışan sürümün commit SHA'sı ve kuyruk istatistikleri"></td>
+  </tr>
+  <tr>
+    <td><b>Raporlar</b> (yönetici). Saatlik yoğunluk, ciro ve en çok satanlar; sonuç Redis'te önbelleklenir (<code>X-Cache</code>). Gün sonu raporu worker'da üretilir.</td>
+    <td><b>Sistem</b> (yönetici). Servislerin sağlığı, çalışan imajın commit SHA'sı, kuyruktaki ve başarısız işler, worker sayısı.</td>
+  </tr>
+</table>
+
+### Kural Laboratuvarı
+
+<img src="docs/ekran/panel-kurallar.png" alt="Kural Laboratuvarı: 17 senaryonun 17'si beklenen kodu döndürdü; her kartta istek, yanıt ve beklenen durum kodu" width="100%">
+
+Yönetici panelindeki laboratuvar iş kurallarını ve durum kodlarını gerçek isteklerle canlı dener:
+T1/T2/T3, `401`/`403`/`429`, `400`/`413`/`415`/`422` ve önbellek. Her kart gönderilen isteği, dönen
+yanıtı ve beklenen kodu gösterir (`DEMO_MODU=true` gerekir).
 
 ## Hızlı kurulum
 
@@ -23,9 +127,9 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-İlk derleme birkaç dakika sürer. Ardından `docker compose ps` beş servisi de `healthy` gösterir
-ve uygulama **http://localhost** adresinde açılır. Veritabanı boşsa açılışta menü, 12 masa ve
-demo hesapları kendiliğinden yüklenir.
+İlk derleme birkaç dakika sürer (taban imajlar ve Python paketleri indirilir). Ardından
+`docker compose ps` beş servisi de `healthy` gösterir ve uygulama **http://localhost** adresinde
+açılır. Veritabanı boşsa açılışta menü, 12 masa ve demo hesapları kendiliğinden yüklenir.
 
 | Hesap | Kullanıcı adı | Parola |
 |---|---|---|
@@ -33,7 +137,14 @@ demo hesapları kendiliğinden yüklenir.
 | Garson | `garson` (ve `garson2`) | aynı |
 | Mutfak | `mutfak` | aynı |
 
-> 80 numaralı port doluysa `.env` içinde `HTTP_PORTU=8080` yapıp `http://localhost:8080` kullanın.
+> [!TIP]
+> **Telefonla denemek için** `.env`'de `GENEL_ADRES`'i bilgisayarın yerel ağ adresine çevirin
+> (ör. `GENEL_ADRES=http://192.168.1.20`) ve `docker compose up -d` çalıştırın. QR bağlantıları bu
+> adresle üretilir; adres `localhost` kalırsa panel, QR kodunun altında uyarı gösterir.
+
+> [!NOTE]
+> **80 numaralı port doluysa** `.env`'de `HTTP_PORTU=8080` **ve** `GENEL_ADRES=http://localhost:8080`
+> yapın (QR bağlantıları portu da içermeli), sonra `http://localhost:8080` adresini açın.
 
 Sunumdan önce temiz demo verisi (bugüne dağılmış geçmiş siparişlerle) kurmak için:
 
@@ -41,29 +152,45 @@ Sunumdan önce temiz demo verisi (bugüne dağılmış geçmiş siparişlerle) k
 docker compose exec web python -m app.seed --sifirla --demo
 ```
 
+Sıfırlama açık ekranlara haber vermez; ardından açık sayfaları yenileyin.
+
 ## Mimari
 
-```
- Telefon (müşteri)   Tablet (mutfak)   Laptop (panel)
-          \                |                /
-           └──── HTTPS / REST + SSE ───────┘
-                           │
-                 ┌─────────▼─────────┐
-                 │ nginx             │  arayüz dosyaları, /api → web, SSE tamponsuz
-                 └─────────┬─────────┘  (dışarıya açılan tek servis)
-                 ┌─────────▼─────────┐        ┌────────────┐
-                 │ web               │◄──────►│ postgres   │ kalıcı veri
-                 │ Gunicorn+FastAPI  │        └────────────┘
-                 └─────────┬─────────┘        ┌────────────┐
-                           └─────────────────►│ redis      │ önbellek, giriş sınırı,
-                 ┌───────────────────┐        │            │ RQ kuyruğu, olay yayını
-                 │ worker (RQ)       │◄──────►└────────────┘
-                 └───────────────────┘
+```mermaid
+flowchart LR
+    subgraph cihazlar["Cihazlar"]
+        direction TB
+        tel["Telefon<br/>müşteri menüsü"]
+        tab["Tablet<br/>mutfak ekranı"]
+        lap["Laptop<br/>personel paneli"]
+    end
+
+    subgraph servisler["Docker Compose"]
+        nginx["nginx<br/>arayüz dosyaları · ters vekil<br/>SSE tamponsuz · HTTPS"]
+        web["web<br/>FastAPI · Gunicorn<br/>2 Uvicorn worker"]
+        worker["worker<br/>RQ · tahmin · gün sonu"]
+        pg[("PostgreSQL 17<br/>kalıcı veri")]
+        redis[("Redis 7.4<br/>olay kanalı · iş kuyruğu<br/>önbellek · giriş sınırı")]
+    end
+
+    tel & tab & lap -->|"REST + SSE"| nginx
+    nginx -->|"/api · /saglik"| web
+    web --> pg
+    web --> redis
+    worker --> redis
+    worker --> pg
+
+    classDef cihaz fill:#f6f1e7,stroke:#c9851b,color:#1e1c18
+    classDef servis fill:#2f5e3a,stroke:#1f4329,color:#ffffff
+    classDef veri fill:#fbefd5,stroke:#c9851b,color:#1e1c18
+    class tel,tab,lap cihaz
+    class nginx,web,worker servis
+    class pg,redis veri
 ```
 
 | Servis | Görevi |
 |---|---|
-| `nginx` | Arayüzü sunar, `/api` ve `/saglik`'i web'e iletir; canlı akışta tamponlamayı kapatır. Sunucuda HTTPS. |
+| `nginx` | Arayüzü sunar, `/api` ve `/saglik`'i web'e iletir; canlı akışta tamponlamayı kapatır. Dışarıya açılan tek servistir; sunucuda HTTPS ve HTTP/2. |
 | `web` | FastAPI uygulaması (Gunicorn + Uvicorn worker). Açılışta migration uygular. |
 | `worker` | RQ worker: hazırlık süresi tahmini ve gün sonu raporu. |
 | `postgres` | Veriler (`pgveri` volume'ü). |
@@ -73,6 +200,36 @@ Her serviste healthcheck ve `restart: unless-stopped` vardır. Yeni sipariş ver
 veritabanı işlemini bitirdikten sonra olayı Redis kanalına yayınlar; SSE bağlantısı olayı mutfak
 ekranına iletir (ölçülen süre genelde 1 saniyenin altında). Ekran her bağlantıda listeyi baştan
 yüklediği için bağlantı kopsa bile sipariş kaçmaz.
+
+### Bir siparişin yolculuğu
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant M as Telefon (müşteri)
+    participant W as web
+    participant P as PostgreSQL
+    participant R as Redis
+    participant K as worker
+    participant E as Tablet (mutfak)
+
+    E->>W: Bilet al, GET /api/akis ile bağlan (SSE)
+    W->>R: Olay kanalına abone ol
+    W-->>E: bağlandı
+    E->>W: Listeyi baştan yükle
+    M->>W: POST /api/qr/{kod}/siparisler
+    Note over W: QR imzası, masa oturumu açık mı, ürün tükendi mi
+    W->>P: Sipariş ve kalemler (tek işlem)
+    W->>R: Commit sonrası olayı yayınla, tahmin işini kuyruğa ekle
+    W-->>M: 201 ve sipariş numarası
+    R-->>W: siparis_olustu
+    W-->>E: SSE olayı: fiş ekrana düşer, zil çalar
+    K->>R: İşi al
+    K->>P: Önündeki hazır olmayan kalemleri say, bildirimi kaydet
+    K->>R: hazirlik_tahmini olayını yayınla
+    R-->>W: Olay
+    W-->>M: SSE olayı: "≈ 12 dk"
+```
 
 ## İş kuralları ve durum kodları
 
@@ -103,7 +260,13 @@ Hesap bölündükten sonra yeni sipariş gelirse bölme geçersiz olur, kalan tu
 MUTFAK_KAPASITESI`. Kuyruktaki kalem adedi, siparişin önündeki ve kendisindeki henüz hazır olmamış
 kalemlerdir; kuyruk uzadıkça tahmin artar. Sonuç `/api/bildirimler`'e yazılır.
 
-## Kabul testlerini deneme
+## Testler
+
+| Katman | Ne doğrular | Nerede çalışır |
+|---|---|---|
+| **92 birim testi** | Para bölme (özellik tabanlı testlerle), kalem durum makinesi, QR imzası, hazırlık tahmini, `dagit.sh`'ın geri dönüş davranışı. Saf iş mantığı (`app/alan`) %100 satır kapsamında. | CI, her push'ta (`ruff` ile birlikte) |
+| **25 kabul testi** | T1–T3, ortak kurallar (`401`, `403`, `409`, `413`, `415`, `422`, `429`), 3 saniye kuralı | CI, her push'ta: `cp .env.example .env && docker compose up` ile kurulan temiz sistemde |
+| **Kural Laboratuvarı** | Aynı kuralların 17 senaryosu, panelden gerçek isteklerle | Tarayıcıda, canlı (`DEMO_MODU=true`) |
 
 **Otomatik:** sistem ayaktayken (Python 3.12+ gerekir):
 
@@ -117,7 +280,8 @@ pytest tests/birim                                    # iş mantığı birim tes
 **Panelden:** yönetici olarak `/panel/` → **Kural Laboratuvarı** → *Tümünü sırayla çalıştır*. Her
 senaryo gerçek istek gönderir ve dönen kodu gösterir (`DEMO_MODU=true` gerekir).
 
-**Elle (curl):**
+<details>
+<summary><b>Elle (curl) deneme</b></summary>
 
 ```bash
 # Yönetici token'ı ve kapalı bir masanın QR kodu
@@ -142,60 +306,41 @@ Müşteri iki yoldan sipariş verebilir: QR kodunu `POST /api/qr/giris` ile mü�
 `POST /api/siparisler`, ya da token'sız `POST /api/qr/<kod>/siparisler`. Masa oturumunu garson
 açar: `POST /api/masalar/<id>/oturum` (garson token'ı).
 
-## Ortam değişkenleri
+</details>
 
-Bütün ayarlar ve süreler `.env` ile değiştirilebilir; testlerde süreler kısaltılabilir.
-Depoda yalnızca `.env.example` bulunur.
+## Dağıtım (CI/CD) ve geri dönüş
 
-| Değişken | Varsayılan | Açıklama |
-|---|---|---|
-| `RESTORAN_ADI` | Kekik Lokanta | Ekranlarda görünen ad |
-| `GENEL_ADRES` | http://localhost | QR bağlantılarının adresi (telefonun erişebileceği adres) |
-| `SAAT_DILIMI` | Europe/Istanbul | Rapor saatleri bu saate göre gruplanır |
-| `LOG_SEVIYESI` | INFO | Uygulama logları stdout'a yazılır |
-| `DEMO_MODU` | true | Kural Laboratuvarı'nın rol token'ı alabilmesi (yalnız yönetici) |
-| `HTTP_PORTU` | 80 | nginx'in dışarı açılan portu |
-| `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | restoran / restoran / … | Veritabanı |
-| `REDIS_URL` | redis://redis:6379/0 | Redis |
-| `JWT_GIZLI_ANAHTAR`, `QR_GIZLI_ANAHTAR` | (geliştirme değeri) | En az 16 karakter; üretimde rastgele |
-| `JWT_SURE_DK` | 480 | Personel token süresi |
-| `MUSTERI_TOKEN_SURE_DK` | 240 | Müşteri (QR) token süresi |
-| `AKIS_BILET_SURE_SN` | 300 | Canlı akış bileti süresi |
-| `BCRYPT_TUR` | 12 | bcrypt maliyeti |
-| `KAYIT_ACIK` | true | Açık kayıt (yalnızca garson/mutfak rolü) |
-| `GIRIS_DENEME_LIMITI` / `GIRIS_DENEME_PENCERESI_SN` | 5 / 60 | Giriş sınırı (429) |
-| `SAYFA_VARSAYILAN_BOYUT` / `SAYFA_MAKS_BOYUT` | 20 / 100 | Sayfalama |
-| `ISTEK_MAKS_BAYT` / `YUKLEME_MAKS_BAYT` | 1 MB / 2 MB | Gövde ve görsel sınırı (413) |
-| `ONBELLEK_SN` | 60 | Rapor önbelleği süresi (`X-Cache`) |
-| `SIPARIS_MAKS_ADET` / `SIPARIS_MAKS_KALEM` / `HESAP_MAKS_KISI` | 50 / 30 / 50 | İş kuralı sınırları |
-| `TAHMIN_TABAN_DK` / `TAHMIN_KALEM_BASI_DK` / `MUTFAK_KAPASITESI` | 5 / 2 / 3 | Hazırlık tahmini |
-| `KUYRUK_ADI` / `IS_ZAMAN_ASIMI_SN` / `IS_SONUC_SAKLAMA_SN` | varsayilan / 120 / 86400 | RQ |
-| `WEB_WORKER_SAYISI` / `WEB_ZAMAN_ASIMI_SN` | 2 / 60 | Gunicorn |
-| `SEED_OTOMATIK` / `SEED_PAROLA` | true / demo12345 | Boş veritabanında örnek veri ve demo parolası |
-| `GIT_SHA`, `IMAJ_ONEKI`, `IMAJ_ETIKETI` | boş / restoran-qr / yerel | Sürüm ve imaj adları (CI doldurur) |
+```mermaid
+flowchart LR
+    gonder(["git push · main"]) --> ci["CI<br/>ruff · birim testleri<br/>temiz kurulum + kabul testleri"]
+    gonder --> imaj["Dağıtım iş akışı<br/>imajlar → GHCR<br/>.env.yeni → sunucu"]
+    imaj --> betik["dagit.sh<br/>sağlıklı ortamı sakla<br/>imajları çek · compose up"]
+    betik --> kontrol{"/saglik<br/>3 dk içinde<br/>yeni SHA?"}
+    kontrol -->|evet| yayin(["Yayında"])
+    kontrol -->|hayır| geri(["Önceki sürüme<br/>otomatik dönüş"])
 
-`/saglik` yanıtındaki `surum`, çalışan imajın commit SHA'sıdır: CI'da derleme argümanıyla, yerelde
-temiz bir klonda `.git` klasöründen okunur.
-
-## Yedekleme ve geri yükleme
-
-```bash
-./yedekle.sh                                  # yedekler/restoran-<tarih>.dump
-./geri_yukle.sh                               # en yeni yedeği geri yükler
-./geri_yukle.sh yedekler/restoran-....dump    # belirli bir yedek
+    classDef adim fill:#f6f1e7,stroke:#c9851b,color:#1e1c18
+    classDef iyi fill:#2f5e3a,stroke:#1f4329,color:#ffffff
+    classDef kotu fill:#b0302a,stroke:#8a1f1a,color:#ffffff
+    class gonder,ci,imaj,betik,kontrol adim
+    class yayin iyi
+    class geri kotu
 ```
 
-`pg_dump`/`pg_restore` postgres konteynerinin içinde çalışır; geri yükleme tek işlemdir.
+`main` dalına her push'ta iki iş akışı birlikte başlar. **CI** (her dalda ve PR'da da çalışır)
+birim testlerini, temiz kurulumu (`cp .env.example .env && docker compose up`) ve kabul testlerini
+çalıştırır. **Dağıtım** imajları commit SHA'sıyla etiketleyip GHCR'ye gönderir, sunucunun `.env`
+dosyasını GitHub Secrets'tan üretir, `dagit.sh` ile sunucuyu günceller ve `/saglik` yeni SHA'yı
+gösterene kadar bekler; yeni sürüm açılmazsa önceki sürüme kendiliğinden döner.
 
-## Sunucuya dağıtım (CI/CD) ve geri dönüş
+| Senaryo | Canlı sunucuda ölçülen (4 Aralık 2026) |
+|---|---|
+| Normal dağıtım | Push'tan yaklaşık 1,5 dk sonra yayında; geçişte yaklaşık 10 sn kesinti |
+| Var olmayan imaj etiketi | Konteynerlere dokunulmadan geri dönüldü, kesinti olmadı |
+| Yanlış veritabanı parolası | web açılmadı; yaklaşık 25 sn kesintiden sonra eski ortamla kendiliğinden geri gelindi |
 
-`main` dalına her birleştirmede **Dağıtım** iş akışı imajları commit SHA'sıyla etiketleyip
-GHCR'ye gönderir, sunucunun `.env` dosyasını GitHub Secrets'tan üretir, `dagit.sh` ile sunucuyu
-günceller ve `/saglik` yeni SHA'yı gösterene kadar bekler; yeni sürüm açılmazsa önceki sürüme
-kendiliğinden döner (aşağıda "Otomatik geri dönüş"). **CI** iş akışı her push'ta birim
-testlerini, temiz kurulumu (`cp .env.example .env && docker compose up`) ve kabul testlerini çalıştırır.
-
-**Bir kez yapılacaklar:**
+<details>
+<summary><b>Bir kez yapılacaklar: sunucu, GitHub Secrets ve HTTPS sertifikası</b></summary>
 
 1. Ubuntu sunucuda: `sudo bash deploy/sunucu-hazirla.sh <kullanıcı>` (Docker, güvenlik duvarı:
    yalnızca 22/80/443, certbot). Alan adı sunucunun IP adresine yönlenmeli; Azure'da genel IP'nin
@@ -223,6 +368,8 @@ testlerini, temiz kurulumu (`cp .env.example .env && docker compose up`) ve kabu
    zamanlayıcısı sertifikayı kendiliğinden yeniler, `--deploy-hook` ardından nginx'i yeniden başlatır.
    8000 portu dışarıya kapalıdır; yalnızca nginx yayın yapar.
 
+</details>
+
 **Otomatik geri dönüş:** CI yeni `.env`'i çalışanın üstüne yazmaz, `.env.yeni` olarak gönderir.
 Geri dönüş hedefi `.env.saglam`'dır: sağlıklı açıldığı doğrulanmış son ortam. `dagit.sh` başlarken
 site `.env`'deki sürümle sağlıklı yanıt veriyorsa o `.env`'i `.env.saglam` olarak saklar; yarıda
@@ -230,10 +377,8 @@ kalmış ya da başarısız bir dağıtımın bıraktığı `.env` hiç doğrula
 sürüm açılamazsa (`docker compose up` hata verirse ya da `/saglik` 3 dakika içinde yeni SHA'yı
 göstermezse) `.env.saglam`'a ve onun sürümüne kendiliğinden döner; iş akışı yine başarısız görünür
 (çıkış kodu 2) ve `surumler.log`'a geri dönüş satırı düşer. Doğrulanmış bir önceki sürüm yoksa (ör.
-ilk dağıtım) dönülmez, çıkış kodu 1 olur. Canlı sunucuda denendi (2026-12-04): var olmayan imaj
-etiketinde konteynerlere dokunulmadan ve kesintisiz döndü; yanlış veritabanı parolasında web açılmadı,
-site yaklaşık 25 saniye kesildi ve eski ortamla kendiliğinden geri geldi. Davranış
-`backend/tests/birim/test_dagit_betigi.py` ile de test edilir; testte docker ve curl taklit edilir.
+ilk dağıtım) dönülmez, çıkış kodu 1 olur. Davranış `backend/tests/birim/test_dagit_betigi.py` ile
+de test edilir; testte docker ve curl taklit edilir.
 
 **Elle önceki sürüme dönüş (sunucuda):**
 
@@ -248,7 +393,73 @@ gerçekten yayına giren sürümleri ve geri dönüşleri tutar. `dagit.sh` imaj
 girişi yoksa) sunucuda duran imajla devam eder; imaj sunucuda da yoksa yeni sürüm açılamaz ve
 önceki sürüme dönülür.
 
-### Canlı sunucu (Azure for Students)
+## Hata analizi
+
+Sistemin nerede bozulabileceği 35 madde hâlinde incelendi; her birinin olasılığı, etkisi, durumu
+ve çözümü **[docs/hata-analizi.md](docs/hata-analizi.md)** belgesinde. Öne çıkanlar:
+
+| Risk | Ne olur? | Çözüm | Durum |
+|---|---|---|---|
+| Mutfak tableti uykuya geçer | Uyanınca liste eski, ses kapalı kalabilir | Ekran görünür olunca liste baştan çekilir, ses ve ekran kilidi yeniden açılır | ✅ Giderildi |
+| Okul Wi-Fi'ı cihazları birbirinden yalıtır | Telefon sunucuya ulaşamaz | A: canlı sunucu + mobil veri · B: laptop + hotspot · C: ekran kaydı | 📋 Plan hazır |
+| Depo Windows'ta CRLF satır sonlarıyla iner | Açılış betikleri çalışmaz | `.gitattributes` ve Dockerfile'larda `\r` temizliği | ✅ Giderildi |
+| QR adresi `localhost` kalır | Telefon QR'ı açamaz | Panel uyarı gösterir; `GENEL_ADRES` ağ adresine çevrilir | ✅ Giderildi |
+| Bozuk sürüm yayına girer | Site açılmaz | Sağlıklı son sürüme otomatik dönüş, canlıda prova edildi | 🛡️ Önlendi |
+| Redis ya da worker durur | Canlı akış ya da tahmin durur | Sipariş ve hesap veritabanıyla sürer; iş kuyrukta bekler | 🛡️ Önlendi |
+| Eşzamanlı işlem, kuruş farkı | Çift kayıt, tutmayan hesap | Satır kilidi, tekillik kısıtları, kuruş cinsinden tam sayı hesap | 🛡️ Önlendi |
+
+## Ortam değişkenleri
+
+Bütün ayarlar ve süreler `.env` ile değiştirilebilir; testlerde süreler kısaltılabilir. Depoda
+yalnızca `.env.example` bulunur. En sık değişenler: `GENEL_ADRES` (QR bağlantılarının adresi),
+`HTTP_PORTU`, `SEED_PAROLA` ve `DEMO_MODU`.
+
+<details>
+<summary><b>Bütün değişkenler</b></summary>
+
+| Değişken | Varsayılan | Açıklama |
+|---|---|---|
+| `RESTORAN_ADI` | Kekik Lokanta | Ekranlarda görünen ad |
+| `GENEL_ADRES` | http://localhost | QR bağlantılarının adresi (telefonun erişebileceği adres; port 80 değilse portu da içerir) |
+| `SAAT_DILIMI` | Europe/Istanbul | Rapor saatleri bu saate göre gruplanır |
+| `LOG_SEVIYESI` | INFO | Uygulama logları stdout'a yazılır |
+| `DEMO_MODU` | true | Kural Laboratuvarı'nın rol token'ı alabilmesi (yalnız yönetici) |
+| `HTTP_PORTU` | 80 | nginx'in dışarı açılan portu |
+| `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | restoran / restoran / … | Veritabanı |
+| `REDIS_URL` | redis://redis:6379/0 | Redis |
+| `JWT_GIZLI_ANAHTAR`, `QR_GIZLI_ANAHTAR` | (geliştirme değeri) | En az 16 karakter; üretimde rastgele |
+| `JWT_SURE_DK` | 480 | Personel token süresi |
+| `MUSTERI_TOKEN_SURE_DK` | 240 | Müşteri (QR) token süresi |
+| `AKIS_BILET_SURE_SN` | 300 | Canlı akış bileti süresi |
+| `BCRYPT_TUR` | 12 | bcrypt maliyeti |
+| `KAYIT_ACIK` | true | Açık kayıt (yalnızca garson/mutfak rolü) |
+| `GIRIS_DENEME_LIMITI` / `GIRIS_DENEME_PENCERESI_SN` | 5 / 60 | Giriş sınırı (429) |
+| `SAYFA_VARSAYILAN_BOYUT` / `SAYFA_MAKS_BOYUT` | 20 / 100 | Sayfalama |
+| `ISTEK_MAKS_BAYT` / `YUKLEME_MAKS_BAYT` | 1 MB / 2 MB | Gövde ve görsel sınırı (413) |
+| `ONBELLEK_SN` | 60 | Rapor önbelleği süresi (`X-Cache`) |
+| `SIPARIS_MAKS_ADET` / `SIPARIS_MAKS_KALEM` / `HESAP_MAKS_KISI` | 50 / 30 / 50 | İş kuralı sınırları |
+| `TAHMIN_TABAN_DK` / `TAHMIN_KALEM_BASI_DK` / `MUTFAK_KAPASITESI` | 5 / 2 / 3 | Hazırlık tahmini |
+| `KUYRUK_ADI` / `IS_ZAMAN_ASIMI_SN` / `IS_SONUC_SAKLAMA_SN` | varsayilan / 120 / 86400 | RQ |
+| `WEB_WORKER_SAYISI` / `WEB_ZAMAN_ASIMI_SN` | 2 / 60 | Gunicorn |
+| `SEED_OTOMATIK` / `SEED_PAROLA` | true / demo12345 | Boş veritabanında örnek veri ve demo parolası |
+| `GIT_SHA`, `IMAJ_ONEKI`, `IMAJ_ETIKETI` | boş / restoran-qr / yerel | Sürüm ve imaj adları (CI doldurur) |
+
+</details>
+
+`/saglik` yanıtındaki `surum`, çalışan imajın commit SHA'sıdır: CI'da derleme argümanıyla, yerelde
+temiz bir klonda `.git` klasöründen okunur.
+
+## Yedekleme ve geri yükleme
+
+```bash
+./yedekle.sh                                  # yedekler/restoran-<tarih>.dump
+./geri_yukle.sh                               # en yeni yedeği geri yükler
+./geri_yukle.sh yedekler/restoran-....dump    # belirli bir yedek
+```
+
+`pg_dump`/`pg_restore` postgres konteynerinin içinde çalışır; geri yükleme tek işlemdir.
+
+## Canlı sunucu (Azure for Students)
 
 | | |
 |---|---|
@@ -259,8 +470,8 @@ girişi yoksa) sunucuda duran imajla devam eder; imaj sunucuda da yoksa yeni sü
 
 Azure for Students aboneliği yalnızca birkaç bölgeye izin verir (izin listesi
 `az policy assignment list` ile görülür). germanywestcentral'da B2ls_v2 kapasitesi olmadığı için
-swedencentral seçildi. Krediyi korumak için makine kullanılmadığında durdurulur; disk, IP ve alan
-adı korunur, konteynerler açılışta kendiliğinden başlar:
+swedencentral seçildi. Krediyi korumak için makine kullanılmadığında durdurulur; bu sırada canlı
+adres açılmaz. Disk, IP ve alan adı korunur, konteynerler açılışta kendiliğinden başlar:
 
 ```bash
 az vm deallocate -g restoran-qr -n restoran-sunucu   # durdur (işlem ücreti durur)
@@ -285,12 +496,26 @@ frontend/                         derleme adımı olmayan arayüz: m/ (müşteri
 nginx/                            nginx yapılandırması ve HTTP/HTTPS şablonları
 deploy/sunucu-hazirla.sh          sunucunun ilk kurulumu
 docs/sunum.md                     canlı gösterim senaryosu
+docs/hata-analizi.md              risk değerlendirmesi, ölçümler ve arıza rehberi
+docs/ekran/                       README'deki ekran görüntüleri
 ```
 
 ## Sorun giderme
 
 - **Servis `unhealthy`:** `docker compose logs web --tail 100` (ya da `worker`, `nginx`).
+- **web açılmıyor, logda veritabanı parola hatası:** Önceki bir kurulumdan kalan veritabanı
+  volume'ü başka bir parolayla oluşturulmuş olabilir. Veriler silinebilirse:
+  `docker compose down -v` ve ardından `docker compose up -d`.
 - **Telefon QR'ı açamıyor:** `GENEL_ADRES` telefonun erişebileceği adres olmalı (yerel ağda
-  laptop IP'si, ör. `http://192.168.43.20`). Değiştirince: `docker compose up -d web`.
+  laptop IP'si, ör. `http://192.168.43.20`). Değiştirince: `docker compose up -d`. Adres yalnızca
+  bu bilgisayarda açılıyorsa panel, QR kodunun altında uyarı gösterir.
+- **80 numaralı port dolu:** `.env`'de `HTTP_PORTU=8080` ve `GENEL_ADRES=http://localhost:8080`.
+- **Girişte `429`:** Aynı kullanıcı adıyla 60 saniyede 5'ten fazla deneme yapıldı; 60 saniye bekleyin.
 - **Mutfak ekranında ses yok:** tarayıcılar sesi ancak bir dokunuştan sonra açar; “Mutfak ekranını
-  başlat” düğmesi bunun içindir.
+  başlat” düğmesi bunun içindir. Tabletin sessiz modunu da kapatın.
+- **Tablet ekranı kararıyor:** Ekranı uyanık tutma (Wake Lock) yalnızca HTTPS'te ya da
+  `localhost`'ta çalışır. Yerel ağda `http://` ile kullanırken tabletin ekran zaman aşımını uzatın.
+- **Yerelde sayfalar takılıyor:** HTTP/1.1'de tarayıcı bir adrese en fazla 6 bağlantı açar ve her
+  canlı ekran birini sürekli tutar. Aynı tarayıcıdaki fazla panel ve mutfak sekmelerini kapatın;
+  sunucu HTTP/2 kullandığı için orada bu sınır yoktur.
+- **Demo verisini sıfırladım, ekranlar eski:** Sıfırlama açık ekranlara haber vermez; sayfaları yenileyin.
