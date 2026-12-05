@@ -17,8 +17,6 @@ canlı sunucuya karşı çalıştırılamaz.
 - `backend/requirements-dev.txt` paketleri (Playwright, httpx) ve vitrin için Pillow: `pip install pillow`
 - Google Chrome. Kurulu değilse bir kez `playwright install chromium` çalıştırıp `ekran.py`'ye
   `--kanal ""` verin.
-- İnternet bağlantısı: arayüz yazı tiplerini Google Fonts'tan alır. Tarayıcı testlerinin aksine bu
-  istekler kesilmez, görsellerde gerçek yazı tipleri görünür.
 
 Parola `SEED_PAROLA` ortam değişkeninden, yoksa `.env`'den, o da yoksa `.env.example`'dan okunur.
 

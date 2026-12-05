@@ -7,12 +7,11 @@
 
 Garson, müşteri ve mutfak ayrı tarayıcı bağlamlarında (laptop, telefon, tablet boyutunda) açılır;
 her biri ayrı oturumdur. Testler kendi masasını ve ürününü oluşturur, bitince gizler; demo verisi
-bozulmaz. Google Fonts istekleri kesilir: testler dış ağa bağlı kalmaz, arayüz yedek yazı tipine düşer.
+bozulmaz.
 """
 
 from __future__ import annotations
 
-import re
 import uuid
 from collections.abc import Callable, Iterator
 
@@ -21,8 +20,6 @@ import pytest
 from playwright.sync_api import BrowserContext, Page
 
 from tests.kabul.conftest import ADRES, PAROLA, yetki
-
-DIS_YAZI_TIPLERI = re.compile(r"^https://fonts\.(googleapis|gstatic)\.com/")
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
@@ -94,8 +91,6 @@ def cihaz(new_context: Callable[..., BrowserContext]) -> Callable[[dict], Page]:
     """Verilen cihaz boyutunda yeni bir tarayıcı bağlamı (ayrı oturum) ve sayfa açar."""
 
     def ac(ayar: dict) -> Page:
-        baglam = new_context(**ayar)
-        baglam.route(DIS_YAZI_TIPLERI, lambda rota: rota.abort())
-        return baglam.new_page()
+        return new_context(**ayar).new_page()
 
     return ac
