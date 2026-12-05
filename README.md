@@ -160,17 +160,17 @@ Sıfırlama açık ekranlara haber vermez; ardından açık sayfaları yenileyin
 flowchart LR
     subgraph cihazlar["Cihazlar"]
         direction TB
-        tel["Telefon<br/>müşteri menüsü"]
-        tab["Tablet<br/>mutfak ekranı"]
-        lap["Laptop<br/>personel paneli"]
+        tel["Telefon<br/>müşteri"]
+        tab["Tablet<br/>mutfak"]
+        lap["Laptop<br/>panel"]
     end
 
     subgraph servisler["Docker Compose"]
-        nginx["nginx<br/>arayüz dosyaları · ters vekil<br/>SSE tamponsuz · HTTPS"]
-        web["web<br/>FastAPI · Gunicorn<br/>2 Uvicorn worker"]
-        worker["worker<br/>RQ · tahmin · gün sonu"]
-        pg[("PostgreSQL 17<br/>kalıcı veri")]
-        redis[("Redis 7.4<br/>olay kanalı · iş kuyruğu<br/>önbellek · giriş sınırı")]
+        nginx["nginx<br/>ters vekil<br/>SSE · HTTPS"]
+        web["web<br/>FastAPI<br/>Gunicorn"]
+        worker["worker<br/>RQ işleri"]
+        pg[("PostgreSQL 17")]
+        redis[("Redis 7.4<br/>olay kanalı<br/>iş kuyruğu")]
     end
 
     tel & tab & lap -->|"REST + SSE"| nginx
@@ -312,12 +312,12 @@ açar: `POST /api/masalar/<id>/oturum` (garson token'ı).
 
 ```mermaid
 flowchart LR
-    gonder(["git push · main"]) --> ci["CI<br/>ruff · birim testleri<br/>temiz kurulum + kabul testleri"]
-    gonder --> imaj["Dağıtım iş akışı<br/>imajlar → GHCR<br/>.env.yeni → sunucu"]
-    imaj --> betik["dagit.sh<br/>sağlıklı ortamı sakla<br/>imajları çek · compose up"]
-    betik --> kontrol{"/saglik<br/>3 dk içinde<br/>yeni SHA?"}
+    gonder(["git push<br/>main"]) --> ci["CI<br/>birim testleri<br/>temiz kurulum<br/>kabul testleri"]
+    gonder --> imaj["Dağıtım<br/>imaj → GHCR<br/>.env → sunucu"]
+    imaj --> betik["dagit.sh<br/>imajı çek<br/>compose up"]
+    betik --> kontrol{"/saglik<br/>yeni SHA?"}
     kontrol -->|evet| yayin(["Yayında"])
-    kontrol -->|hayır| geri(["Önceki sürüme<br/>otomatik dönüş"])
+    kontrol -->|"3 dk içinde hayır"| geri(["Önceki<br/>sürüme dön"])
 
     classDef adim fill:#f6f1e7,stroke:#c9851b,color:#1e1c18
     classDef iyi fill:#2f5e3a,stroke:#1f4329,color:#ffffff
