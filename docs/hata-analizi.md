@@ -8,16 +8,16 @@ ve alınan önlemler. Kapsam: uygulama kodu, değerlendirme günündeki temiz ku
 |---|---|
 | Son gözden geçirme | 5 Aralık 2026 |
 | İncelenen risk | 35 |
-| Doğrulama | 92 birim testi (`app/alan` %100 satır kapsamı) · 25 kabul testi · Kural Laboratuvarı 17/17 · canlı sunucuda iki arıza provası · telefon, tablet ve laptop boyutlarında Playwright ile ekran testi |
+| Doğrulama | 92 birim testi (`app/alan` %100 satır kapsamı) · 25 kabul testi, x64 ve arm64'te temiz kurulumla · telefon, tablet ve laptop boyutunda 3 tarayıcı testi (Playwright, CI'da her push'ta) · Kural Laboratuvarı 17/17 · canlı sunucuda iki arıza provası |
 
 ## Özet
 
 | Durum | Sayı | Anlamı |
 |---|---|---|
-| ✅ Giderildi | 3 | Bu incelemede kodda düzeltildi ve doğrulandı |
+| ✅ Giderildi | 4 | Bu incelemede kodda düzeltildi ve doğrulandı |
 | 🛡️ Tasarımla önlenmiş | 16 | Mimari zaten karşılıyor; testle ya da canlı provayla doğrulandı |
 | 📋 Belgelendi | 14 | Bir kullanıcı adımıyla önlenir; adım README'de ya da sunum senaryosunda |
-| ⚠️ Kabul edildi | 2 | Etkisi sınırlı, bilinen risk; gerekçesi aşağıda |
+| ⚠️ Kabul edildi | 1 | Etkisi sınırlı, bilinen risk; gerekçesi aşağıda |
 
 **En kritik beş risk ve durumları:**
 
@@ -74,7 +74,8 @@ hücrelerdeki (etkisi yüksek, olasılığı orta ya da yüksek) her madde ya gi
 ## 3. Temiz kurulum (değerlendirme günü)
 
 Değerlendirme `cp .env.example .env && docker compose up -d --build` ile yapılır. CI bu iki komutu
-her push'ta temiz bir makinede çalıştırıp 25 kabul testini koşar.
+her push'ta iki temiz makinede çalıştırıp 25 kabul testini koşar: x64 ve arm64. arm64, Apple Silicon
+Mac'teki Docker Desktop'a en yakın ortamdır. x64'te aynı sisteme karşı 3 tarayıcı testi de koşar.
 
 | # | Risk | Ne olur? | Olasılık | Etki | Durum | Önlem ve çözüm |
 |---|---|---|---|---|---|---|
@@ -101,7 +102,7 @@ her push'ta temiz bir makinede çalıştırıp 25 kabul testini koşar.
 | # | Risk | Ne olur? | Olasılık | Etki | Durum | Önlem ve çözüm |
 |---|---|---|---|---|---|---|
 | C1 | Bozuk sürüm yayına girer (açılmayan imaj, yanlış gizli değer) | Site açılmaz | Orta | Yüksek | 🛡️ | `dagit.sh` sağlıklı açıldığı doğrulanmış son ortama (`.env.saglam`) ve sürüme kendiliğinden döner. İş akışı kırmızı görünür (çıkış kodu 2), `surumler.log`'a geri dönüş satırı düşer. Canlıda prova edildi (aşağıda “Ölçümler”); davranış `backend/tests/birim/test_dagit_betigi.py` ile de test edilir. |
-| C2 | Testleri kırık ama açılabilen bir sürüm | Mantık hatası yayına girer | Düşük | Orta | ⚠️ | Dağıtım iş akışı CI'ı beklemez; otomatik geri dönüş yalnızca açılmayan sürümü yakalar. Kabul edildi: aynı commit'te CI kırmızı yanar ve `./rollback.sh <önceki-sha>` ile önceki sürüme dönülür. Seçenek: dağıtımı `workflow_run` ile CI'ın başarısına bağlamak; bunun bedeli, yayın süresinin CI süresi kadar uzamasıdır. |
+| C2 | Testleri kırık ama açılabilen bir sürüm | Mantık hatası yayına girer | Düşük | Orta | ✅ | Dağıtım CI'ı bekler (`workflow_run`): yalnızca `main`'e yapılan push'lardan CI'ı yeşil biten commit'ler dağıtılır. Birim testlerinden, iki mimarideki kabul testlerinden ya da tarayıcı testlerinden biri kırmızıysa o commit yayına girmez. Dağıtılan commit yeşil olanların en yenisidir; yayındaki sürüm onu zaten içeriyorsa dağıtım atlanır, böylece sırasız biten CI'lar siteyi geriye götürmez. Bedeli: push'tan yayına süre CI süresi kadar uzadı (aşağıda “Ölçümler”). Actions'tan elle tetiklenen dağıtım CI'ı beklemez. |
 | C3 | GHCR'ye erişilemez | İmaj çekilemez | Düşük | Orta | 🛡️ | `dagit.sh` sunucuda duran imajla devam eder; imaj sunucuda da yoksa önceki sürüme döner. |
 | C4 | TLS sertifikasının süresi dolar | Tarayıcı güvenlik uyarısı verir | Düşük | Yüksek | 🛡️ | Sertifika 3 Mart 2027'ye kadar geçerli. certbot zamanlayıcısı açık; yenilemeden sonra `--deploy-hook` nginx'i yeniden başlatır. |
 | C5 | Disk dolar | Yeni dağıtım başarısız olur | Düşük | Orta | 📋 | Her dağıtım SHA etiketli yeni imaj bırakır. 4 Aralık'ta 12 imaj, 1,29 GB yer kaplıyordu (435 MB'ı kullanılmıyor), disk %14 doluydu. Gerektiğinde: `docker image prune -a --filter "until=168h"`. Silinen bir sürüme dönülürse `dagit.sh` imajı yeniden çekmeyi dener. |
@@ -119,7 +120,7 @@ her push'ta temiz bir makinede çalıştırıp 25 kabul testini koşar.
 | Arıza provası: yanlış veritabanı parolası | web açılmadı; ≈ 25 sn kesintiden sonra eski ortamla kendiliğinden geri geldi | Canlı sunucu, 4 Aralık 2026 |
 | Arıza provası: var olmayan imaj etiketi | Konteynerlere dokunulmadan geri dönüldü, kesinti olmadı | Canlı sunucu, 4 Aralık 2026 |
 | Sunucu kaynakları | Disk %14 · bellek 881 MB / 3,9 GB | Canlı sunucu, 4 Aralık 2026 |
-| Testler | 92 birim (`app/alan` %100 satır) · 25 kabul · Kural Laboratuvarı 17/17 | 5 Aralık 2026 |
+| Testler | 92 birim (`app/alan` %100 satır) · 25 kabul (x64 ve arm64) · 3 tarayıcı · Kural Laboratuvarı 17/17 | 5 Aralık 2026 |
 
 ## Bu incelemede yapılan düzeltmeler
 
@@ -128,6 +129,8 @@ her push'ta temiz bir makinede çalıştırıp 25 kabul testini koşar.
 | Mutfak tableti uykudan ya da arka plandan dönünce listeyi baştan çeker, ses bağlamını uyandırır, ekran kilidini yeniden ister | `frontend/mutfak/mutfak.js`, `frontend/ortak/ses.js` | Playwright: görünürlük olayından sonra liste isteği 2 → 3 |
 | QR adresi yalnızca bu bilgisayarda açılıyorsa panel uyarı ve çözüm adımı gösterir | `frontend/panel/masalar.js`, `frontend/panel/panel.css` | Playwright: `localhost` kurulumunda uyarı görünür |
 | Açılış betiklerindeki CRLF satır sonları derlemede temizlenir | `backend/Dockerfile`, `nginx/Dockerfile` | Temiz derleme: beş servis `healthy`, 25 kabul testi geçti |
+| Dağıtım CI'ın başarısını bekler; dağıtılan commit yeşil CI'ların en yenisidir, yayındaki sürüm onu içeriyorsa atlanır (C2) | `.github/workflows/dagit.yml` | Karar adımı 17 senaryoda yerelde sınandı (sahte git geçmişi, `gh` ve `curl` taklidi): kırmızı CI, sırasız biten CI, kuyrukta iptal edilen dağıtım, API gecikmesi, kapalı site, elle tetikleme |
+| CI'a telefon, tablet ve laptop boyutunda tarayıcı testleri ve arm64 temiz kurulum eklendi | `backend/tests/e2e/`, `.github/workflows/ci.yml` | Yerelde 25 kabul ve 3 tarayıcı testi üç tur arka arkaya geçti; tarayıcı testleri arayüze bilerek sokulan dört hatayı (mutasyon) yakaladı |
 
 ## Arıza anında hızlı rehber
 
@@ -141,5 +144,6 @@ Sunucuda komutlara `-f compose.yaml -f compose.prod.yaml` ekleyin (`cd ~/restora
 | Telefon QR'ı açmıyor | Panelin QR çekmecesindeki uyarı, `.env`'deki `GENEL_ADRES` | `GENEL_ADRES`'i ağ adresine çevirip `docker compose up -d` |
 | Girişte `429` | Aynı kullanıcı adıyla son 60 sn'deki denemeler | 60 sn bekleyin |
 | Mutfakta ses yok | Tabletin sessiz modu, “Mutfak ekranını başlat” | Düğmeye dokunun, sesi açın |
+| Push yayına çıkmadı | Actions'ta CI kırmızı mı; Dağıtım'ın “Dağıtılacak sürümü belirle” adımındaki not | CI'ı düzeltip yeniden push edin; acilse Actions → Dağıtım → *Run workflow* (CI beklenmez) |
 | Yeni sürüm açılmadı | Actions günlüğü, sunucuda `tail surumler.log` | Otomatik geri dönüş çalışır; gerekirse `./rollback.sh <önceki-sha>` |
 | Yerelde sayfalar takılıyor | Aynı tarayıcıdaki canlı sekme sayısı (G5) | Fazla sekmeleri kapatın |

@@ -265,7 +265,8 @@ kalemlerdir; kuyruk uzadıkça tahmin artar. Sonuç `/api/bildirimler`'e yazıl�
 | Katman | Ne doğrular | Nerede çalışır |
 |---|---|---|
 | **92 birim testi** | Para bölme (özellik tabanlı testlerle), kalem durum makinesi, QR imzası, hazırlık tahmini, `dagit.sh`'ın geri dönüş davranışı. Saf iş mantığı (`app/alan`) %100 satır kapsamında. | CI, her push'ta (`ruff` ile birlikte) |
-| **25 kabul testi** | T1–T3, ortak kurallar (`401`, `403`, `409`, `413`, `415`, `422`, `429`), 3 saniye kuralı | CI, her push'ta: `cp .env.example .env && docker compose up` ile kurulan temiz sistemde |
+| **25 kabul testi** | T1–T3, ortak kurallar (`401`, `403`, `409`, `413`, `415`, `422`, `429`), 3 saniye kuralı | CI, her push'ta, x64 ve arm64'te (Apple Silicon Mac'e en yakın ortam): `cp .env.example .env && docker compose up` ile kurulan temiz sistemde |
+| **3 tarayıcı testi** (Playwright) | Laptop, tablet ve telefon boyutunda üç ayrı oturumla tam akış: garson masayı açıp QR'ı gösterir, müşteri seçenekli ürünü ısmarlar, fiş mutfağa sayfa yenilenmeden düşer, Başla → Hazır → servis, hesap eşit 3'e bölünüp bir parça ödenir, ödenmemiş masa kapatılamaz (`409`). Ayrıca uykudan dönen mutfak ekranının listeyi yeniden çekmesi ve `localhost` QR uyarısı. | CI, her push'ta: kabul testleriyle aynı ayaktaki sisteme karşı, kurulu Chrome ile |
 | **Kural Laboratuvarı** | Aynı kuralların 17 senaryosu, panelden gerçek isteklerle | Tarayıcıda, canlı (`DEMO_MODU=true`) |
 
 **Otomatik:** sistem ayaktayken (Python 3.12+ gerekir):
@@ -274,8 +275,13 @@ kalemlerdir; kuyruk uzadıkça tahmin artar. Sonuç `/api/bildirimler`'e yazıl�
 pip install -r backend/requirements-dev.txt
 cd backend
 KABUL_ADRESI=http://localhost pytest tests/kabul -v   # T1–T3, ortak testler, 3 sn kuralı
+KABUL_ADRESI=http://localhost pytest tests/e2e -v --browser-channel chrome   # tarayıcı testleri
 pytest tests/birim                                    # iş mantığı birim testleri
 ```
+
+Tarayıcı testleri makinede kurulu Google Chrome'u kullanır. Chrome yoksa bir kez
+`playwright install chromium` çalıştırıp `--browser-channel chrome` seçeneğini kaldırın. Testler kendi
+masasını ve ürününü oluşturup bitince gizler; demo verisi bozulmaz.
 
 **Panelden:** yönetici olarak `/panel/` → **Kural Laboratuvarı** → *Tümünü sırayla çalıştır*. Her
 senaryo gerçek istek gönderir ve dönen kodu gösterir (`DEMO_MODU=true` gerekir).
@@ -312,8 +318,9 @@ açar: `POST /api/masalar/<id>/oturum` (garson token'ı).
 
 ```mermaid
 flowchart LR
-    gonder(["git push<br/>main"]) --> ci["CI<br/>birim testleri<br/>temiz kurulum<br/>kabul testleri"]
-    gonder --> imaj["Dağıtım<br/>imaj → GHCR<br/>.env → sunucu"]
+    gonder(["git push<br/>main"]) --> ci["CI<br/>testler<br/>x64 · arm64"]
+    ci -->|kırmızı| dur(["Dağıtılmaz"])
+    ci -->|yeşil| imaj["Dağıtım<br/>imaj → GHCR<br/>.env → sunucu"]
     imaj --> betik["dagit.sh<br/>imajı çek<br/>compose up"]
     betik --> kontrol{"/saglik<br/>yeni SHA?"}
     kontrol -->|evet| yayin(["Yayında"])
@@ -324,14 +331,21 @@ flowchart LR
     classDef kotu fill:#b0302a,stroke:#8a1f1a,color:#ffffff
     class gonder,ci,imaj,betik,kontrol adim
     class yayin iyi
-    class geri kotu
+    class geri,dur kotu
 ```
 
-`main` dalına her push'ta iki iş akışı birlikte başlar. **CI** (her dalda ve PR'da da çalışır)
-birim testlerini, temiz kurulumu (`cp .env.example .env && docker compose up`) ve kabul testlerini
-çalıştırır. **Dağıtım** imajları commit SHA'sıyla etiketleyip GHCR'ye gönderir, sunucunun `.env`
-dosyasını GitHub Secrets'tan üretir, `dagit.sh` ile sunucuyu günceller ve `/saglik` yeni SHA'yı
-gösterene kadar bekler; yeni sürüm açılmazsa önceki sürüme kendiliğinden döner.
+`main` dalına her push'ta önce **CI** çalışır (her dalda ve PR'da da çalışır): birim testleri,
+x64 ve arm64'te temiz kurulum (`cp .env.example .env && docker compose up`) ile kabul testleri, x64'te
+aynı sisteme karşı tarayıcı testleri. **Dağıtım** ancak CI `main`'de yeşil bitince başlar
+(`workflow_run`). `main`'e yapılan push'lardan CI'ı yeşil biten en yeni commit'i seçer; yayındaki
+sürüm onu zaten içeriyorsa durur. Böylece kırmızı CI hiçbir şey dağıtmaz, CI'ları sırasız biten
+commit'ler de siteyi geriye götürmez. Ardından imajları commit SHA'sıyla etiketleyip GHCR'ye gönderir,
+sunucunun `.env` dosyasını GitHub Secrets'tan üretir, `dagit.sh` ile sunucuyu günceller ve `/saglik`
+yeni SHA'yı gösterene kadar bekler; yeni sürüm açılmazsa önceki sürüme kendiliğinden döner.
+
+Commit mesajında `[skip ci]` olan push'lar (yalnız belge değişiklikleri) ne test edilir ne dağıtılır;
+bir sonraki yeşil push'la birlikte yayına çıkar. Actions → Dağıtım → *Run workflow* ile elle tetiklenen
+dağıtım CI'ı beklemez ve seçilen dalın ucunu dağıtır (ör. bir secret değiştikten sonra).
 
 | Senaryo | Canlı sunucuda ölçülen (4 Aralık 2026) |
 |---|---|
@@ -405,6 +419,7 @@ ve çözümü **[docs/hata-analizi.md](docs/hata-analizi.md)** belgesinde. Öne 
 | Depo Windows'ta CRLF satır sonlarıyla iner | Açılış betikleri çalışmaz | `.gitattributes` ve Dockerfile'larda `\r` temizliği | ✅ Giderildi |
 | QR adresi `localhost` kalır | Telefon QR'ı açamaz | Panel uyarı gösterir; `GENEL_ADRES` ağ adresine çevrilir | ✅ Giderildi |
 | Bozuk sürüm yayına girer | Site açılmaz | Sağlıklı son sürüme otomatik dönüş, canlıda prova edildi | 🛡️ Önlendi |
+| Testleri kırık sürüm yayına girer | Mantık hatası canlıya çıkar | Dağıtım CI'ın tamamı yeşil olunca başlar | ✅ Giderildi |
 | Redis ya da worker durur | Canlı akış ya da tahmin durur | Sipariş ve hesap veritabanıyla sürer; iş kuyrukta bekler | 🛡️ Önlendi |
 | Eşzamanlı işlem, kuruş farkı | Çift kayıt, tutmayan hesap | Satır kilidi, tekillik kısıtları, kuruş cinsinden tam sayı hesap | 🛡️ Önlendi |
 
@@ -492,12 +507,14 @@ backend/
   app/isler/                      worker işleri (RQ)
   app/modeller/, migrations/      SQLAlchemy modelleri, Alembic migration'ları
   tests/birim/, tests/kabul/      birim testleri, uçtan uca kabul testleri
+  tests/e2e/                      tarayıcı uçtan uca testleri (Playwright, üç cihaz boyutu)
 frontend/                         derleme adımı olmayan arayüz: m/ (müşteri), mutfak/, panel/, ortak/
 nginx/                            nginx yapılandırması ve HTTP/HTTPS şablonları
 deploy/sunucu-hazirla.sh          sunucunun ilk kurulumu
 docs/sunum.md                     canlı gösterim senaryosu
 docs/hata-analizi.md              risk değerlendirmesi, ölçümler ve arıza rehberi
 docs/ekran/                       README'deki ekran görüntüleri
+docs/ekran/uret/                  bu görselleri yeniden üreten betikler
 ```
 
 ## Sorun giderme
