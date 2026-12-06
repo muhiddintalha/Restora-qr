@@ -6,15 +6,15 @@ ve alınan önlemler. Kapsam: uygulama kodu, değerlendirme günündeki temiz ku
 
 | | |
 |---|---|
-| Son gözden geçirme | 5 Aralık 2026 |
-| İncelenen risk | 36 |
+| Son gözden geçirme | 6 Aralık 2026 |
+| İncelenen risk | 37 |
 | Doğrulama | 113 birim testi (`app/alan` %100 satır kapsamı) · 26 kabul testi, x64 ve arm64'te temiz kurulumla · telefon, tablet ve laptop boyutunda 3 tarayıcı testi (Playwright, CI'da her push'ta) · Kural Laboratuvarı 17/17 · canlı sunucuda iki arıza provası |
 
 ## Özet
 
 | Durum | Sayı | Anlamı |
 |---|---|---|
-| ✅ Giderildi | 6 | Bu incelemede kodda düzeltildi ve doğrulandı |
+| ✅ Giderildi | 7 | Bu incelemede kodda düzeltildi ve doğrulandı |
 | 🛡️ Tasarımla önlenmiş | 16 | Mimari zaten karşılıyor; testle ya da canlı provayla doğrulandı |
 | 📋 Belgelendi | 14 | Bir kullanıcı adımıyla önlenir; adım README'de ya da sunum senaryosunda |
 | ⚠️ Kabul edildi | 0 | Önlemsiz bırakılan bilinen risk kalmadı |
@@ -43,7 +43,7 @@ hücrelerdeki (etkisi yüksek, olasılığı orta ya da yüksek) her madde ya gi
 | Olasılık ↓ · Etki → | Düşük | Orta | Yüksek |
 |---|---|---|---|
 | **Yüksek** | S8 | G4, K3 | **G1, D1** |
-| **Orta** | G6 | G3, S6, D2 | **G2, S3, S5, K1, K2, K6, D3, C1** |
+| **Orta** | G6 | G3, S6, D2 | **G2, S3, S5, K1, K2, K6, D3, C1, C9** |
 | **Düşük** | S2, K7, D5 | G5, S4, S7, S9, S10, K5, D4, C2, C3, C5, C7 | S1, K4, C4, C6, C8 |
 
 ## 1. Canlı akış ve mutfak ekranı
@@ -110,6 +110,7 @@ Mac'teki Docker Desktop'a en yakın ortamdır. x64'te aynı sisteme karşı 3 ta
 | C6 | Öğrenci kredisi biter | Sunucu durur | Düşük | Yüksek | 📋 | Makine açıkken günde yaklaşık 1,25 $ harcar; kullanılmadığında `az vm deallocate` ile durdurulur. |
 | C7 | Veri kaybı | Siparişler ve raporlar kaybolur | Düşük | Orta | 🛡️ | Veriler `pgveri` volume'ündedir; `./yedekle.sh` `pg_dump` alır, `./geri_yukle.sh` tek işlemde geri yükler. Redis'te AOF açıktır. |
 | C8 | Gizli değerler sızar | Sunucuya ya da veritabanına yetkisiz erişim | Düşük | Yüksek | 🛡️ | Gizli değerler yalnızca GitHub Secrets'tadır; `.env` depoya girmez, sunucuda üretilir. Ağ güvenlik grubunda yalnızca 22, 80 ve 443 açıktır; uygulama portu 8000 dışarıya kapalıdır. Parolalar bcrypt özetiyle saklanır, QR kodları HMAC-SHA256 ile imzalanır. |
+| C9 | Canlı adreste açık kayıt: adres README'de, GitHub'da ve projeksiyonda görünür, kayıt ucu ortak testlerden bilinir | Yabancı biri `/api/docs` üzerinden garson ya da mutfak hesabı açıp gösterim sırasında masaları, siparişleri ve fişleri değiştirir | Orta | Yüksek | ✅ | Dağıtım, sunucunun `.env`'ine `KAYIT_ACIK=false` yazar (GitHub Variable `KAYIT_ACIK` tanımlı değilse); kayıt ucu `403` “Kayıt kapalı” döner. Yeni personel hesabını yönetici, kendi token'ıyla aynı uçtan açar. Temiz kurulum etkilenmez: `.env.example`'da `true` kalır, kabul testleri geçer. Kabul testleri canlıya karşı koşacaksa Variable `true` yapılıp dağıtım yeniden çalıştırılır. |
 
 ## Ölçümler
 
@@ -135,6 +136,7 @@ Mac'teki Docker Desktop'a en yakın ortamdır. x64'te aynı sisteme karşı 3 ta
 | Müşteri siparişine masa oturumu başına istek sınırı (`429`, `Retry-After`); giriş sınırıyla aynı sayaç sınıfı (`PencereSayaci`, ayrı anahtar), Redis yoksa bellek yedeği (S10) | `backend/app/guvenlik/istek_siniri.py`, `backend/app/servisler/siparis_servisi.py` | 21 birim testi; kabul testi: 10 sipariş `201`, 11. `429`, aynı masaya garson siparişi `201` |
 | Dağıtım CI'ın başarısını bekler; dağıtılan commit yeşil CI'ların en yenisidir, yayındaki sürüm onu içeriyorsa atlanır (C2) | `.github/workflows/dagit.yml` | Karar adımı 17 senaryoda yerelde sınandı (sahte git geçmişi, `gh` ve `curl` taklidi): kırmızı CI, sırasız biten CI, kuyrukta iptal edilen dağıtım, API gecikmesi, kapalı site, elle tetikleme |
 | CI'a telefon, tablet ve laptop boyutunda tarayıcı testleri ve arm64 temiz kurulum eklendi | `backend/tests/e2e/`, `.github/workflows/ci.yml` | Yerelde kabul ve tarayıcı testleri üç tur arka arkaya geçti; tarayıcı testleri arayüze bilerek sokulan dört hatayı (mutasyon) yakaladı |
+| Canlı sunucuda açık kayıt kapatıldı (C9) | `.github/workflows/dagit.yml` | Canlıda, var olan bir kullanıcı adıyla gönderilen kayıt isteği `403` “Kayıt kapalı” döner (kayıt açık olsaydı `409` dönerdi, iki durumda da hesap açılmaz); sunucu `.env`'inde `KAYIT_ACIK=false` |
 
 ## Arıza anında hızlı rehber
 
@@ -148,6 +150,7 @@ Sunucuda komutlara `-f compose.yaml -f compose.prod.yaml` ekleyin (`cd ~/restora
 | Telefon QR'ı açmıyor | Panelin QR çekmecesindeki uyarı, `.env`'deki `GENEL_ADRES` | `GENEL_ADRES`'i ağ adresine çevirip `docker compose up -d` |
 | Girişte `429` | Aynı kullanıcı adıyla son 60 sn'deki denemeler | 60 sn bekleyin |
 | Siparişte `429` | Aynı masa oturumunun son 60 sn'deki müşteri siparişleri (S10) | Mesajdaki süre kadar bekleyin; garson panelden sipariş girebilir |
+| Canlıda kayıt `403` “Kayıt kapalı” | Bilerek kapalı (C9) | Hesabı yönetici token'ıyla açın; kabul testleri canlıya karşı koşacaksa Variable `KAYIT_ACIK=true` yapıp dağıtımı yeniden çalıştırın |
 | Mutfakta ses yok | Tabletin sessiz modu, “Mutfak ekranını başlat” | Düğmeye dokunun, sesi açın |
 | Push yayına çıkmadı | Actions'ta CI kırmızı mı; Dağıtım'ın “Dağıtılacak sürümü belirle” adımındaki not | CI'ı düzeltip yeniden push edin; acilse Actions → Dağıtım → *Run workflow* (CI beklenmez) |
 | Yeni sürüm açılmadı | Actions günlüğü, sunucuda `tail surumler.log` | Otomatik geri dönüş çalışır; gerekirse `./rollback.sh <önceki-sha>` |

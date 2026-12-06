@@ -375,6 +375,7 @@ Normal dağıtım 5 Aralık 2026'da (`42eea1a`), arıza provaları 4 Aralık 202
    | Secret | `SEED_PAROLA` | Demo hesaplarının sunucudaki parolası |
    | Variable | `ALAN_ADI` | ör. `kekiklokanta.swedencentral.cloudapp.azure.com` |
    | Variable | `DEMO_MODU` | Sunumda Kural Laboratuvarı için `true` |
+   | Variable | `KAYIT_ACIK` | İsteğe bağlı. Tanımlı değilse canlıda açık kayıt kapalıdır; kabul testleri canlıya karşı koşacaksa `true` |
 
 3. `main`'e bir değişiklik gönderin. İlk dağıtım sertifika olmadığı için yalnızca HTTP ile açılır
    (`dagit.sh` sağlık kontrolünü HTTPS olmazsa HTTP ile yapar). Sonra sertifikayı alın:
@@ -414,7 +415,7 @@ girişi yoksa) sunucuda duran imajla devam eder; imaj sunucuda da yoksa yeni sü
 
 ## Hata analizi
 
-Sistemin nerede bozulabileceği 36 madde hâlinde incelendi; her birinin olasılığı, etkisi, durumu
+Sistemin nerede bozulabileceği 37 madde hâlinde incelendi; her birinin olasılığı, etkisi, durumu
 ve çözümü **[docs/hata-analizi.md](docs/hata-analizi.md)** belgesinde. Öne çıkanlar:
 
 | Risk | Ne olur? | Çözüm | Durum |
@@ -425,6 +426,7 @@ ve çözümü **[docs/hata-analizi.md](docs/hata-analizi.md)** belgesinde. Öne 
 | QR adresi `localhost` kalır | Telefon QR'ı açamaz | Panel uyarı gösterir; `GENEL_ADRES` ağ adresine çevrilir | ✅ Giderildi |
 | Bozuk sürüm yayına girer | Site açılmaz | Sağlıklı son sürüme otomatik dönüş, canlıda prova edildi | 🛡️ Önlendi |
 | Testleri kırık sürüm yayına girer | Mantık hatası canlıya çıkar | Dağıtım CI'ın tamamı yeşil olunca başlar | ✅ Giderildi |
+| Canlı adreste herkes kayıt olur | Yabancı biri personel hesabı açıp gösterimi bozar | Canlıda açık kayıt kapalı; hesapları yönetici açar | ✅ Giderildi |
 | Redis ya da worker durur | Canlı akış ya da tahmin durur | Sipariş ve hesap veritabanıyla sürer; iş kuyrukta bekler | 🛡️ Önlendi |
 | Eşzamanlı işlem, kuruş farkı | Çift kayıt, tutmayan hesap | Satır kilidi, tekillik kısıtları, kuruş cinsinden tam sayı hesap | 🛡️ Önlendi |
 
@@ -452,7 +454,7 @@ yalnızca `.env.example` bulunur. En sık değişenler: `GENEL_ADRES` (QR bağla
 | `MUSTERI_TOKEN_SURE_DK` | 240 | Müşteri (QR) token süresi |
 | `AKIS_BILET_SURE_SN` | 300 | Canlı akış bileti süresi |
 | `BCRYPT_TUR` | 12 | bcrypt maliyeti |
-| `KAYIT_ACIK` | true | Açık kayıt (yalnızca garson/mutfak rolü) |
+| `KAYIT_ACIK` | true | Açık kayıt (yalnızca garson/mutfak rolü). Canlı sunucuda dağıtım `false` yazar; hesapları yönetici açar |
 | `GIRIS_DENEME_LIMITI` / `GIRIS_DENEME_PENCERESI_SN` | 5 / 60 | Giriş sınırı (429) |
 | `SAYFA_VARSAYILAN_BOYUT` / `SAYFA_MAKS_BOYUT` | 20 / 100 | Sayfalama |
 | `ISTEK_MAKS_BAYT` / `YUKLEME_MAKS_BAYT` | 1 MB / 2 MB | Gövde ve görsel sınırı (413) |

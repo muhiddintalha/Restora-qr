@@ -4,7 +4,7 @@
 #     zaten içeriyorsa dağıtım atlanır. Böylece kırmızı CI hiçbir şey dağıtmaz, CI'ları sırasız biten
 #     commit'ler siteyi geriye götürmez, kuyrukta sırası başka çalışmaya geçen dağıtım da kaybolmaz.
 #  2. web ve nginx imajları commit SHA etiketiyle derlenip GHCR'ye gönderilir.
-#  3. Sunucunun .env dosyası GitHub Secrets'tan üretilir (sırlar depoda tutulmaz).
+#  3. Sunucunun .env dosyası GitHub Secrets'tan üretilir (sırlar depoda tutulmaz); açık kayıt kapatılır.
 #  4. Sunucuda dagit.sh çalışır; /saglik yeni SHA'yı gösterince iş başarılı olur. Yeni sürüm
 #     açılmazsa dagit.sh sağlıklı olduğu doğrulanmış son .env'e ve sürüme döner (site eski sürümle
 #     yeniden açılır), iş yine başarısız görünür.
@@ -134,6 +134,10 @@ jobs:
         env:
           ALAN_ADI: ${{ vars.ALAN_ADI }}
           DEMO_MODU: ${{ vars.DEMO_MODU || 'false' }}
+          # Canlı adres herkese açık olduğu için açık kayıt sunucuda kapalıdır; personel hesabını
+          # yönetici açar. Kabul testleri canlıya karşı koşacaksa Variables'ta KAYIT_ACIK=true tanımlayıp
+          # dağıtımı yeniden çalıştırın. Temiz kurulum etkilenmez: .env.example'da true kalır.
+          KAYIT_ACIK: ${{ vars.KAYIT_ACIK || 'false' }}
           IMAJ_ONEKI: ${{ needs.imaj.outputs.onek }}
           SURUM: ${{ needs.surum.outputs.sha }}
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
@@ -149,6 +153,7 @@ jobs:
           ayarla GENEL_ADRES "https://$ALAN_ADI"
           ayarla TLS_ALAN_ADI "$ALAN_ADI"
           ayarla DEMO_MODU "$DEMO_MODU"
+          ayarla KAYIT_ACIK "$KAYIT_ACIK"
           ayarla IMAJ_ONEKI "$IMAJ_ONEKI"
           ayarla IMAJ_ETIKETI "$SURUM"
           ayarla GIT_SHA "$SURUM"
