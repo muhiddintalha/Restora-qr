@@ -16,7 +16,7 @@ ve alınan önlemler. Kapsam: uygulama kodu, değerlendirme günündeki temiz ku
 |---|---|---|
 | ✅ Giderildi | 7 | Bu incelemede kodda düzeltildi ve doğrulandı |
 | 🛡️ Tasarımla önlenmiş | 16 | Mimari zaten karşılıyor; testle ya da canlı provayla doğrulandı |
-| 📋 Belgelendi | 14 | Bir kullanıcı adımıyla önlenir; adım README'de ya da sunum senaryosunda |
+| 📋 Belgelendi | 14 | Bir kullanıcı adımıyla önlenir; adım README'de ya da bu belgede |
 | ⚠️ Kabul edildi | 0 | Önlemsiz bırakılan bilinen risk kalmadı |
 
 **En kritik beş risk ve durumları:**
@@ -55,7 +55,7 @@ hücrelerdeki (etkisi yüksek, olasılığı orta ya da yüksek) her madde ya gi
 | G3 | Ekran kilidi (Wake Lock) yalnızca HTTPS'te ya da `localhost`'ta çalışır | Yerel ağda `http://192.168…` ile açılan tablet birkaç dakikada kararır | Orta | Orta | 📋 | Canlı sunucu HTTPS kullanır. B planında (laptop + hotspot) tabletin ekran zaman aşımını en uzun değere alın. |
 | G4 | Tarayıcı sesi ancak bir dokunuştan sonra açar | Fiş sessiz düşer | Yüksek | Orta | 🛡️ | “Mutfak ekranını başlat” düğmesi tek dokunuşla sesi açar ve ekranı uyanık tutar; gösterim öncesi kontrol listesinde var. |
 | G5 | Aynı tarayıcıda çok sayıda canlı sekme (yalnız yerelde) | HTTP/1.1'de tarayıcı bir adrese en fazla 6 bağlantı açar; her canlı ekran birini sürekli tutar, sınır dolunca yeni istekler bekler | Düşük | Orta | 📋 | Canlı sunucu HTTP/2 kullanır (tek bağlantıda çoklama), bu sınır orada yoktur. Yerelde aynı tarayıcıda 4–5'ten fazla canlı sekme açmayın. |
-| G6 | Demo verisi sıfırlanırken ekranlar açık | Açık ekranlar sıfırlamadan önceki durumu göstermeye devam eder | Orta | Düşük | 📋 | Sıfırlama komutu olay yayınlamaz. Sıfırladıktan sonra açık ekranları yenileyin (F5). Sunum senaryosunda sıfırlama ilk adımdır, ekranlar ondan sonra açılır. |
+| G6 | Demo verisi sıfırlanırken ekranlar açık | Açık ekranlar sıfırlamadan önceki durumu göstermeye devam eder | Orta | Düşük | 📋 | Sıfırlama komutu olay yayınlamaz. Sıfırladıktan sonra açık ekranları yenileyin (F5). Gösterim günü sıfırlama ilk adımdır, ekranlar ondan sonra açılır. |
 
 ## 2. Sunucu tarafı ve veri bütünlüğü
 
@@ -92,7 +92,7 @@ Mac'teki Docker Desktop'a en yakın ortamdır. x64'te aynı sisteme karşı 3 ta
 
 | # | Risk | Ne olur? | Olasılık | Etki | Durum | Önlem ve çözüm |
 |---|---|---|---|---|---|---|
-| D1 | Okul Wi-Fi'ı cihazları birbirinden yalıtır ya da giriş sayfası ister | Telefon sunucuya ulaşamaz | Yüksek | Yüksek | 📋 | **A:** canlı sunucu (HTTPS) ve cihazlar mobil veriyle; okul ağına bağımlılık yok. **B:** laptop'ta `docker compose up`, telefondan hotspot, `GENEL_ADRES=http://<laptop-ip>`. **C:** akışın önceden çekilmiş ekran kaydı. Ayrıntılar [sunum.md](sunum.md)'de. |
+| D1 | Okul Wi-Fi'ı cihazları birbirinden yalıtır ya da giriş sayfası ister | Telefon sunucuya ulaşamaz | Yüksek | Yüksek | 📋 | **A:** canlı sunucu (HTTPS) ve cihazlar mobil veriyle; okul ağına bağımlılık yok. **B:** laptop'ta `docker compose up`, telefondan hotspot, `GENEL_ADRES=http://<laptop-ip>`. **C:** akışın önceden çekilmiş ekran kaydı. |
 | D2 | Sürüm geçişi gösterimin ortasına denk gelir | Site 10–20 sn kesilir | Orta | Orta | 📋 | Dağıtım commit'i sunumun başında gönderilir; Actions'taki dağıtım yeşil olmadan QR ve sipariş gösterimine geçilmez. |
 | D3 | Sunucu kapalı kalmış | Adres açılmaz | Orta | Yüksek | 📋 | Makine krediyi korumak için durdurulur. Gösterimden en az 15 dk önce `az vm start` çalıştırılır; konteynerler kendiliğinden açılır. Ardından `/saglik` kontrol edilir. |
 | D4 | Kural Laboratuvarı çalışmaz | Senaryolar rol token'ı alamaz | Düşük | Orta | 📋 | Sunucuda `DEMO_MODU=true` (GitHub Variable) olmalı. |

@@ -15,7 +15,7 @@ Masadaki imzalı QR ile hesap açmadan sipariş · saniyeler içinde mutfağa d�
 ![nginx](https://img.shields.io/badge/nginx-HTTP%2F2-009639?logo=nginx&logoColor=white)
 ![Docker Compose](https://img.shields.io/badge/Docker_Compose-5_servis-2496ED?logo=docker&logoColor=white)
 
-[**Canlı sürüm**](https://kekiklokanta.swedencentral.cloudapp.azure.com) · [Hızlı kurulum](#hızlı-kurulum) · [Ekranlar](#ekranlar) · [Mimari](#mimari) · [Testler](#testler) · [Dağıtım](#dağıtım-cicd-ve-geri-dönüş) · [Hata analizi](docs/hata-analizi.md) · [Sunum senaryosu](docs/sunum.md)
+[**Canlı sürüm**](https://kekiklokanta.swedencentral.cloudapp.azure.com) · [Hızlı kurulum](#hızlı-kurulum) · [Ekranlar](#ekranlar) · [Mimari](#mimari) · [Testler](#testler) · [Dağıtım](#dağıtım-cicd-ve-geri-dönüş) · [Hata analizi](docs/hata-analizi.md)
 
 <br>
 
@@ -520,7 +520,6 @@ frontend/                         derleme adımı olmayan arayüz: m/ (müşteri
 frontend/ortak/yazitipi/          yazı tipleri (woff2) ve OFL lisansları; dışarıdan yazı tipi yüklenmez
 nginx/                            nginx yapılandırması ve HTTP/HTTPS şablonları
 deploy/sunucu-hazirla.sh          sunucunun ilk kurulumu
-docs/sunum.md                     canlı gösterim senaryosu
 docs/hata-analizi.md              risk değerlendirmesi, ölçümler ve arıza rehberi
 docs/ekran/                       README'deki ekran görüntüleri
 docs/ekran/uret/                  bu görselleri yeniden üreten betikler
