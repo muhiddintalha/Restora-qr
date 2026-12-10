@@ -1,7 +1,7 @@
 # Hata analizi ve risk değerlendirmesi
 
 **Kekik Lokanta · Restoran QR sipariş ve mutfak ekranı** için olası arıza noktaları, etkileri
-ve alınan önlemler. Kapsam: uygulama kodu, değerlendirme günündeki temiz kurulum, 17 Aralık'taki
+ve alınan önlemler. Kapsam: uygulama kodu, değerlendirme günündeki temiz kurulum, 24 Aralık'taki
 üç cihazlı gösterim, Azure'daki canlı sunucu ve dağıtım hattı.
 
 | | |
@@ -88,7 +88,7 @@ Mac'teki Docker Desktop'a en yakın ortamdır. x64'te aynı sisteme karşı 3 ta
 | K6 | Açılış sırası yarışı | Migration bitmeden worker veritabanına erişir | Orta | Yüksek | 🛡️ | Migration ve örnek veri yalnızca web'de çalışır; worker, web `healthy` olunca başlar. Her serviste healthcheck (web için `start_period` 40 sn) ve `restart: unless-stopped` vardır. |
 | K7 | `.env` kopyalanmadan başlatılır | Compose `.env` bulunamadı hatası verir | Düşük | Düşük | 📋 | Kurulumun ilk komutu `cp .env.example .env`. |
 
-## 4. Gösterim günü (17 Aralık)
+## 4. Gösterim günü (24 Aralık)
 
 | # | Risk | Ne olur? | Olasılık | Etki | Durum | Önlem ve çözüm |
 |---|---|---|---|---|---|---|
