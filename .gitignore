@@ -24,9 +24,6 @@ yedekler/
 surumler.log
 .env.sunucu
 
-# Yalnızca bu bilgisayara ait önizleme ayarı
-.claude/launch.json
-
 # Editör / işletim sistemi
 .vscode/
 .idea/
